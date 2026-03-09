@@ -14,7 +14,8 @@
       "Bash(jar tf:*)",
       "Bash(unzip:*)",
       "Bash(javap:*)",
-      "Bash(mvn clean package:*)"
+      "Bash(mvn clean package:*)",
+      "Bash(gh api:*)"
     ]
   }
 }
