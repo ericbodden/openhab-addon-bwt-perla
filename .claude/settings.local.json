@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:www.openhab.org)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:community.openhab.org)",
+      "Bash(python3:*)",
+      "Bash(mvn clean test:*)",
+      "Bash(mvn dependency:resolve:*)",
+      "Bash(mvn clean compile:*)",
+      "Bash(mvn dependency:tree:*)",
+      "Bash(jar tf:*)",
+      "Bash(unzip:*)",
+      "Bash(javap:*)",
+      "Bash(mvn clean package:*)"
+    ]
+  }
+}

@@ -1,0 +1,659 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="bwtperla"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<thing-type id="device">
+		<label>BWT Perla Water Softener</label>
+		<description>BWT Perla or Rondomat Duo water softener connected via local REST API.</description>
+
+		<channel-groups>
+			<channel-group id="current-data" typeId="current-data"/>
+			<channel-group id="daily-data" typeId="daily-data"/>
+			<channel-group id="monthly-data" typeId="monthly-data"/>
+			<channel-group id="yearly-data" typeId="yearly-data"/>
+		</channel-groups>
+
+		<config-description>
+			<parameter name="hostname" type="text" required="true">
+				<label>Hostname</label>
+				<description>IP address or hostname of the BWT device.</description>
+			</parameter>
+			<parameter name="port" type="integer">
+				<label>Port</label>
+				<description>HTTP port of the BWT device API.</description>
+				<default>8080</default>
+			</parameter>
+			<parameter name="password" type="text" required="true">
+				<context>password</context>
+				<label>Login Code</label>
+				<description>Login code for API authentication (received via email upon product registration).</description>
+			</parameter>
+			<parameter name="currentDataPollingInterval" type="integer">
+				<label>Current Data Polling Interval</label>
+				<description>Interval in seconds for polling current data.</description>
+				<default>60</default>
+				<unitLabel>s</unitLabel>
+			</parameter>
+			<parameter name="consumptionDataPollingInterval" type="integer">
+				<label>Consumption Data Polling Interval</label>
+				<description>Interval in seconds for polling daily, monthly, and yearly consumption data.</description>
+				<default>3600</default>
+				<unitLabel>s</unitLabel>
+			</parameter>
+		</config-description>
+	</thing-type>
+
+	<!-- ==================== Channel Group Types ==================== -->
+
+	<channel-group-type id="current-data">
+		<label>Current Data</label>
+		<description>Current device status and measurements.</description>
+		<channels>
+			<channel id="active-error-ids" typeId="active-error-ids"/>
+			<channel id="show-error" typeId="show-error"/>
+			<channel id="out-of-service" typeId="out-of-service"/>
+			<channel id="firmware-version" typeId="firmware-version"/>
+			<channel id="current-flowrate" typeId="current-flowrate"/>
+			<channel id="blended-water-since-setup" typeId="volume-liters">
+				<label>Blended Water Since Setup</label>
+				<description>Total blended output water since device setup.</description>
+			</channel>
+			<channel id="water-since-setup" typeId="volume-liters">
+				<label>Water Since Setup</label>
+				<description>Total treated water since device setup.</description>
+			</channel>
+			<channel id="water-treated-current-day" typeId="volume-liters">
+				<label>Water Treated Today</label>
+				<description>Volume of water treated today.</description>
+			</channel>
+			<channel id="water-treated-current-month" typeId="volume-liters">
+				<label>Water Treated This Month</label>
+				<description>Volume of water treated this month.</description>
+			</channel>
+			<channel id="water-treated-current-year" typeId="volume-liters">
+				<label>Water Treated This Year</label>
+				<description>Volume of water treated this year.</description>
+			</channel>
+			<channel id="hardness-in-dh" typeId="water-hardness">
+				<label>Input Hardness (°dH)</label>
+				<description>Input water hardness in German degrees.</description>
+			</channel>
+			<channel id="hardness-in-fh" typeId="water-hardness">
+				<label>Input Hardness (°fH)</label>
+				<description>Input water hardness in French degrees.</description>
+			</channel>
+			<channel id="hardness-in-mmol" typeId="water-hardness">
+				<label>Input Hardness (mmol/l)</label>
+				<description>Input water hardness in mmol/l.</description>
+			</channel>
+			<channel id="hardness-in-caco3" typeId="water-hardness">
+				<label>Input Hardness (CaCO3)</label>
+				<description>Input water hardness in ppm CaCO3.</description>
+			</channel>
+			<channel id="hardness-out-dh" typeId="water-hardness">
+				<label>Output Hardness (°dH)</label>
+				<description>Output water hardness in German degrees.</description>
+			</channel>
+			<channel id="hardness-out-fh" typeId="water-hardness">
+				<label>Output Hardness (°fH)</label>
+				<description>Output water hardness in French degrees.</description>
+			</channel>
+			<channel id="hardness-out-mmol" typeId="water-hardness">
+				<label>Output Hardness (mmol/l)</label>
+				<description>Output water hardness in mmol/l.</description>
+			</channel>
+			<channel id="hardness-out-caco3" typeId="water-hardness">
+				<label>Output Hardness (CaCO3)</label>
+				<description>Output water hardness in ppm CaCO3.</description>
+			</channel>
+			<channel id="capacity-column1" typeId="capacity"/>
+			<channel id="capacity-column2" typeId="capacity">
+				<label>Capacity Column 2</label>
+				<description>Remaining capacity of exchange column 2.</description>
+			</channel>
+			<channel id="regenerativ-level" typeId="regenerativ-level"/>
+			<channel id="regenerativ-remaining-days" typeId="regenerativ-remaining-days"/>
+			<channel id="regenerativ-since-setup" typeId="regenerativ-since-setup"/>
+			<channel id="regeneration-count-column1" typeId="regeneration-count">
+				<label>Regeneration Count Column 1</label>
+				<description>Number of regenerations of column 1.</description>
+			</channel>
+			<channel id="regeneration-count-column2" typeId="regeneration-count">
+				<label>Regeneration Count Column 2</label>
+				<description>Number of regenerations of column 2.</description>
+			</channel>
+			<channel id="regeneration-count-since-setup" typeId="regeneration-count">
+				<label>Regeneration Count Since Setup</label>
+				<description>Total number of regenerations since device setup.</description>
+			</channel>
+			<channel id="last-regeneration-column1" typeId="device-datetime">
+				<label>Last Regeneration Column 1</label>
+				<description>Date and time of the last regeneration of column 1.</description>
+			</channel>
+			<channel id="last-regeneration-column2" typeId="device-datetime">
+				<label>Last Regeneration Column 2</label>
+				<description>Date and time of the last regeneration of column 2.</description>
+			</channel>
+			<channel id="last-service-customer" typeId="device-datetime">
+				<label>Last Customer Service</label>
+				<description>Date and time of the last routine maintenance.</description>
+			</channel>
+			<channel id="last-service-technician" typeId="device-datetime">
+				<label>Last Technician Service</label>
+				<description>Date and time of the last expert service.</description>
+			</channel>
+			<channel id="holiday-mode" typeId="holiday-mode"/>
+			<channel id="dosing-since-setup" typeId="dosing-since-setup"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="daily-data">
+		<label>Daily Consumption</label>
+		<description>Water consumption per half-hour slot for the current day.</description>
+		<channels>
+			<channel id="slot-0000-0029" typeId="consumption-volume">
+				<label>00:00 - 00:29</label>
+				<description>Water consumption from 00:00 to 00:29.</description>
+			</channel>
+			<channel id="slot-0030-0059" typeId="consumption-volume">
+				<label>00:30 - 00:59</label>
+				<description>Water consumption from 00:30 to 00:59.</description>
+			</channel>
+			<channel id="slot-0100-0129" typeId="consumption-volume">
+				<label>01:00 - 01:29</label>
+				<description>Water consumption from 01:00 to 01:29.</description>
+			</channel>
+			<channel id="slot-0130-0159" typeId="consumption-volume">
+				<label>01:30 - 01:59</label>
+				<description>Water consumption from 01:30 to 01:59.</description>
+			</channel>
+			<channel id="slot-0200-0229" typeId="consumption-volume">
+				<label>02:00 - 02:29</label>
+				<description>Water consumption from 02:00 to 02:29.</description>
+			</channel>
+			<channel id="slot-0230-0259" typeId="consumption-volume">
+				<label>02:30 - 02:59</label>
+				<description>Water consumption from 02:30 to 02:59.</description>
+			</channel>
+			<channel id="slot-0300-0329" typeId="consumption-volume">
+				<label>03:00 - 03:29</label>
+				<description>Water consumption from 03:00 to 03:29.</description>
+			</channel>
+			<channel id="slot-0330-0359" typeId="consumption-volume">
+				<label>03:30 - 03:59</label>
+				<description>Water consumption from 03:30 to 03:59.</description>
+			</channel>
+			<channel id="slot-0400-0429" typeId="consumption-volume">
+				<label>04:00 - 04:29</label>
+				<description>Water consumption from 04:00 to 04:29.</description>
+			</channel>
+			<channel id="slot-0430-0459" typeId="consumption-volume">
+				<label>04:30 - 04:59</label>
+				<description>Water consumption from 04:30 to 04:59.</description>
+			</channel>
+			<channel id="slot-0500-0529" typeId="consumption-volume">
+				<label>05:00 - 05:29</label>
+				<description>Water consumption from 05:00 to 05:29.</description>
+			</channel>
+			<channel id="slot-0530-0559" typeId="consumption-volume">
+				<label>05:30 - 05:59</label>
+				<description>Water consumption from 05:30 to 05:59.</description>
+			</channel>
+			<channel id="slot-0600-0629" typeId="consumption-volume">
+				<label>06:00 - 06:29</label>
+				<description>Water consumption from 06:00 to 06:29.</description>
+			</channel>
+			<channel id="slot-0630-0659" typeId="consumption-volume">
+				<label>06:30 - 06:59</label>
+				<description>Water consumption from 06:30 to 06:59.</description>
+			</channel>
+			<channel id="slot-0700-0729" typeId="consumption-volume">
+				<label>07:00 - 07:29</label>
+				<description>Water consumption from 07:00 to 07:29.</description>
+			</channel>
+			<channel id="slot-0730-0759" typeId="consumption-volume">
+				<label>07:30 - 07:59</label>
+				<description>Water consumption from 07:30 to 07:59.</description>
+			</channel>
+			<channel id="slot-0800-0829" typeId="consumption-volume">
+				<label>08:00 - 08:29</label>
+				<description>Water consumption from 08:00 to 08:29.</description>
+			</channel>
+			<channel id="slot-0830-0859" typeId="consumption-volume">
+				<label>08:30 - 08:59</label>
+				<description>Water consumption from 08:30 to 08:59.</description>
+			</channel>
+			<channel id="slot-0900-0929" typeId="consumption-volume">
+				<label>09:00 - 09:29</label>
+				<description>Water consumption from 09:00 to 09:29.</description>
+			</channel>
+			<channel id="slot-0930-0959" typeId="consumption-volume">
+				<label>09:30 - 09:59</label>
+				<description>Water consumption from 09:30 to 09:59.</description>
+			</channel>
+			<channel id="slot-1000-1029" typeId="consumption-volume">
+				<label>10:00 - 10:29</label>
+				<description>Water consumption from 10:00 to 10:29.</description>
+			</channel>
+			<channel id="slot-1030-1059" typeId="consumption-volume">
+				<label>10:30 - 10:59</label>
+				<description>Water consumption from 10:30 to 10:59.</description>
+			</channel>
+			<channel id="slot-1100-1129" typeId="consumption-volume">
+				<label>11:00 - 11:29</label>
+				<description>Water consumption from 11:00 to 11:29.</description>
+			</channel>
+			<channel id="slot-1130-1159" typeId="consumption-volume">
+				<label>11:30 - 11:59</label>
+				<description>Water consumption from 11:30 to 11:59.</description>
+			</channel>
+			<channel id="slot-1200-1229" typeId="consumption-volume">
+				<label>12:00 - 12:29</label>
+				<description>Water consumption from 12:00 to 12:29.</description>
+			</channel>
+			<channel id="slot-1230-1259" typeId="consumption-volume">
+				<label>12:30 - 12:59</label>
+				<description>Water consumption from 12:30 to 12:59.</description>
+			</channel>
+			<channel id="slot-1300-1329" typeId="consumption-volume">
+				<label>13:00 - 13:29</label>
+				<description>Water consumption from 13:00 to 13:29.</description>
+			</channel>
+			<channel id="slot-1330-1359" typeId="consumption-volume">
+				<label>13:30 - 13:59</label>
+				<description>Water consumption from 13:30 to 13:59.</description>
+			</channel>
+			<channel id="slot-1400-1429" typeId="consumption-volume">
+				<label>14:00 - 14:29</label>
+				<description>Water consumption from 14:00 to 14:29.</description>
+			</channel>
+			<channel id="slot-1430-1459" typeId="consumption-volume">
+				<label>14:30 - 14:59</label>
+				<description>Water consumption from 14:30 to 14:59.</description>
+			</channel>
+			<channel id="slot-1500-1529" typeId="consumption-volume">
+				<label>15:00 - 15:29</label>
+				<description>Water consumption from 15:00 to 15:29.</description>
+			</channel>
+			<channel id="slot-1530-1559" typeId="consumption-volume">
+				<label>15:30 - 15:59</label>
+				<description>Water consumption from 15:30 to 15:59.</description>
+			</channel>
+			<channel id="slot-1600-1629" typeId="consumption-volume">
+				<label>16:00 - 16:29</label>
+				<description>Water consumption from 16:00 to 16:29.</description>
+			</channel>
+			<channel id="slot-1630-1659" typeId="consumption-volume">
+				<label>16:30 - 16:59</label>
+				<description>Water consumption from 16:30 to 16:59.</description>
+			</channel>
+			<channel id="slot-1700-1729" typeId="consumption-volume">
+				<label>17:00 - 17:29</label>
+				<description>Water consumption from 17:00 to 17:29.</description>
+			</channel>
+			<channel id="slot-1730-1759" typeId="consumption-volume">
+				<label>17:30 - 17:59</label>
+				<description>Water consumption from 17:30 to 17:59.</description>
+			</channel>
+			<channel id="slot-1800-1829" typeId="consumption-volume">
+				<label>18:00 - 18:29</label>
+				<description>Water consumption from 18:00 to 18:29.</description>
+			</channel>
+			<channel id="slot-1830-1859" typeId="consumption-volume">
+				<label>18:30 - 18:59</label>
+				<description>Water consumption from 18:30 to 18:59.</description>
+			</channel>
+			<channel id="slot-1900-1929" typeId="consumption-volume">
+				<label>19:00 - 19:29</label>
+				<description>Water consumption from 19:00 to 19:29.</description>
+			</channel>
+			<channel id="slot-1930-1959" typeId="consumption-volume">
+				<label>19:30 - 19:59</label>
+				<description>Water consumption from 19:30 to 19:59.</description>
+			</channel>
+			<channel id="slot-2000-2029" typeId="consumption-volume">
+				<label>20:00 - 20:29</label>
+				<description>Water consumption from 20:00 to 20:29.</description>
+			</channel>
+			<channel id="slot-2030-2059" typeId="consumption-volume">
+				<label>20:30 - 20:59</label>
+				<description>Water consumption from 20:30 to 20:59.</description>
+			</channel>
+			<channel id="slot-2100-2129" typeId="consumption-volume">
+				<label>21:00 - 21:29</label>
+				<description>Water consumption from 21:00 to 21:29.</description>
+			</channel>
+			<channel id="slot-2130-2159" typeId="consumption-volume">
+				<label>21:30 - 21:59</label>
+				<description>Water consumption from 21:30 to 21:59.</description>
+			</channel>
+			<channel id="slot-2200-2229" typeId="consumption-volume">
+				<label>22:00 - 22:29</label>
+				<description>Water consumption from 22:00 to 22:29.</description>
+			</channel>
+			<channel id="slot-2230-2259" typeId="consumption-volume">
+				<label>22:30 - 22:59</label>
+				<description>Water consumption from 22:30 to 22:59.</description>
+			</channel>
+			<channel id="slot-2300-2329" typeId="consumption-volume">
+				<label>23:00 - 23:29</label>
+				<description>Water consumption from 23:00 to 23:29.</description>
+			</channel>
+			<channel id="slot-2330-2359" typeId="consumption-volume">
+				<label>23:30 - 23:59</label>
+				<description>Water consumption from 23:30 to 23:59.</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="monthly-data">
+		<label>Monthly Consumption</label>
+		<description>Water consumption per day for the current month.</description>
+		<channels>
+			<channel id="day-01" typeId="consumption-volume">
+				<label>Day 1</label>
+				<description>Water consumption on day 1.</description>
+			</channel>
+			<channel id="day-02" typeId="consumption-volume">
+				<label>Day 2</label>
+				<description>Water consumption on day 2.</description>
+			</channel>
+			<channel id="day-03" typeId="consumption-volume">
+				<label>Day 3</label>
+				<description>Water consumption on day 3.</description>
+			</channel>
+			<channel id="day-04" typeId="consumption-volume">
+				<label>Day 4</label>
+				<description>Water consumption on day 4.</description>
+			</channel>
+			<channel id="day-05" typeId="consumption-volume">
+				<label>Day 5</label>
+				<description>Water consumption on day 5.</description>
+			</channel>
+			<channel id="day-06" typeId="consumption-volume">
+				<label>Day 6</label>
+				<description>Water consumption on day 6.</description>
+			</channel>
+			<channel id="day-07" typeId="consumption-volume">
+				<label>Day 7</label>
+				<description>Water consumption on day 7.</description>
+			</channel>
+			<channel id="day-08" typeId="consumption-volume">
+				<label>Day 8</label>
+				<description>Water consumption on day 8.</description>
+			</channel>
+			<channel id="day-09" typeId="consumption-volume">
+				<label>Day 9</label>
+				<description>Water consumption on day 9.</description>
+			</channel>
+			<channel id="day-10" typeId="consumption-volume">
+				<label>Day 10</label>
+				<description>Water consumption on day 10.</description>
+			</channel>
+			<channel id="day-11" typeId="consumption-volume">
+				<label>Day 11</label>
+				<description>Water consumption on day 11.</description>
+			</channel>
+			<channel id="day-12" typeId="consumption-volume">
+				<label>Day 12</label>
+				<description>Water consumption on day 12.</description>
+			</channel>
+			<channel id="day-13" typeId="consumption-volume">
+				<label>Day 13</label>
+				<description>Water consumption on day 13.</description>
+			</channel>
+			<channel id="day-14" typeId="consumption-volume">
+				<label>Day 14</label>
+				<description>Water consumption on day 14.</description>
+			</channel>
+			<channel id="day-15" typeId="consumption-volume">
+				<label>Day 15</label>
+				<description>Water consumption on day 15.</description>
+			</channel>
+			<channel id="day-16" typeId="consumption-volume">
+				<label>Day 16</label>
+				<description>Water consumption on day 16.</description>
+			</channel>
+			<channel id="day-17" typeId="consumption-volume">
+				<label>Day 17</label>
+				<description>Water consumption on day 17.</description>
+			</channel>
+			<channel id="day-18" typeId="consumption-volume">
+				<label>Day 18</label>
+				<description>Water consumption on day 18.</description>
+			</channel>
+			<channel id="day-19" typeId="consumption-volume">
+				<label>Day 19</label>
+				<description>Water consumption on day 19.</description>
+			</channel>
+			<channel id="day-20" typeId="consumption-volume">
+				<label>Day 20</label>
+				<description>Water consumption on day 20.</description>
+			</channel>
+			<channel id="day-21" typeId="consumption-volume">
+				<label>Day 21</label>
+				<description>Water consumption on day 21.</description>
+			</channel>
+			<channel id="day-22" typeId="consumption-volume">
+				<label>Day 22</label>
+				<description>Water consumption on day 22.</description>
+			</channel>
+			<channel id="day-23" typeId="consumption-volume">
+				<label>Day 23</label>
+				<description>Water consumption on day 23.</description>
+			</channel>
+			<channel id="day-24" typeId="consumption-volume">
+				<label>Day 24</label>
+				<description>Water consumption on day 24.</description>
+			</channel>
+			<channel id="day-25" typeId="consumption-volume">
+				<label>Day 25</label>
+				<description>Water consumption on day 25.</description>
+			</channel>
+			<channel id="day-26" typeId="consumption-volume">
+				<label>Day 26</label>
+				<description>Water consumption on day 26.</description>
+			</channel>
+			<channel id="day-27" typeId="consumption-volume">
+				<label>Day 27</label>
+				<description>Water consumption on day 27.</description>
+			</channel>
+			<channel id="day-28" typeId="consumption-volume">
+				<label>Day 28</label>
+				<description>Water consumption on day 28.</description>
+			</channel>
+			<channel id="day-29" typeId="consumption-volume">
+				<label>Day 29</label>
+				<description>Water consumption on day 29.</description>
+			</channel>
+			<channel id="day-30" typeId="consumption-volume">
+				<label>Day 30</label>
+				<description>Water consumption on day 30.</description>
+			</channel>
+			<channel id="day-31" typeId="consumption-volume">
+				<label>Day 31</label>
+				<description>Water consumption on day 31.</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<channel-group-type id="yearly-data">
+		<label>Yearly Consumption</label>
+		<description>Water consumption per month for the current year.</description>
+		<channels>
+			<channel id="month-01" typeId="consumption-volume">
+				<label>January</label>
+				<description>Water consumption in January.</description>
+			</channel>
+			<channel id="month-02" typeId="consumption-volume">
+				<label>February</label>
+				<description>Water consumption in February.</description>
+			</channel>
+			<channel id="month-03" typeId="consumption-volume">
+				<label>March</label>
+				<description>Water consumption in March.</description>
+			</channel>
+			<channel id="month-04" typeId="consumption-volume">
+				<label>April</label>
+				<description>Water consumption in April.</description>
+			</channel>
+			<channel id="month-05" typeId="consumption-volume">
+				<label>May</label>
+				<description>Water consumption in May.</description>
+			</channel>
+			<channel id="month-06" typeId="consumption-volume">
+				<label>June</label>
+				<description>Water consumption in June.</description>
+			</channel>
+			<channel id="month-07" typeId="consumption-volume">
+				<label>July</label>
+				<description>Water consumption in July.</description>
+			</channel>
+			<channel id="month-08" typeId="consumption-volume">
+				<label>August</label>
+				<description>Water consumption in August.</description>
+			</channel>
+			<channel id="month-09" typeId="consumption-volume">
+				<label>September</label>
+				<description>Water consumption in September.</description>
+			</channel>
+			<channel id="month-10" typeId="consumption-volume">
+				<label>October</label>
+				<description>Water consumption in October.</description>
+			</channel>
+			<channel id="month-11" typeId="consumption-volume">
+				<label>November</label>
+				<description>Water consumption in November.</description>
+			</channel>
+			<channel id="month-12" typeId="consumption-volume">
+				<label>December</label>
+				<description>Water consumption in December.</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+	<!-- ==================== Channel Types ==================== -->
+
+	<!-- Current Data Channel Types -->
+	<channel-type id="active-error-ids">
+		<item-type>String</item-type>
+		<label>Active Error IDs</label>
+		<description>Comma-separated list of active error IDs.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="show-error">
+		<item-type>Number</item-type>
+		<label>Error State</label>
+		<description>Device error state indicator.</description>
+		<state readOnly="true">
+			<options>
+				<option value="0">OK</option>
+				<option value="1">Warning</option>
+				<option value="2">Error</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="out-of-service">
+		<item-type>Switch</item-type>
+		<label>Out of Service</label>
+		<description>Indicates whether the device is out of service.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="firmware-version">
+		<item-type>String</item-type>
+		<label>Firmware Version</label>
+		<description>Software version of the device.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="current-flowrate">
+		<item-type unitHint="l/h">Number:VolumetricFlowRate</item-type>
+		<label>Current Flow Rate</label>
+		<description>Current water flow rate.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="volume-liters">
+		<item-type unitHint="l">Number:Volume</item-type>
+		<label>Volume</label>
+		<description>Water volume in liters.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="water-hardness">
+		<item-type>Number</item-type>
+		<label>Water Hardness</label>
+		<description>Water hardness value.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="capacity">
+		<item-type>Number</item-type>
+		<label>Capacity Column 1</label>
+		<description>Remaining capacity of exchange column 1 (ml*°dH).</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="regenerativ-level">
+		<item-type unitHint="%">Number:Dimensionless</item-type>
+		<label>Regenerative Level</label>
+		<description>Regenerative salt fill level.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="regenerativ-remaining-days">
+		<item-type unitHint="d">Number:Time</item-type>
+		<label>Regenerative Remaining Days</label>
+		<description>Estimated days until regenerative salt is empty.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="regenerativ-since-setup">
+		<item-type unitHint="g">Number:Mass</item-type>
+		<label>Regenerative Since Setup</label>
+		<description>Total regenerative salt consumed since device setup.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<channel-type id="regeneration-count">
+		<item-type>Number</item-type>
+		<label>Regeneration Count</label>
+		<description>Number of regeneration cycles.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="device-datetime">
+		<item-type>DateTime</item-type>
+		<label>Date/Time</label>
+		<description>Date and time reported by the device.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="holiday-mode">
+		<item-type>Number</item-type>
+		<label>Holiday Mode</label>
+		<description>Holiday mode status: -1/0=disabled, 1=active, >1=scheduled start (UNIX timestamp).</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="dosing-since-setup">
+		<item-type unitHint="ml">Number:Volume</item-type>
+		<label>Dosing Since Setup</label>
+		<description>Total dosing agent consumed since device setup (BWT Perla Hybrid only).</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+	<!-- Consumption Volume Channel Type (reused for daily/monthly/yearly) -->
+	<channel-type id="consumption-volume">
+		<item-type unitHint="l">Number:Volume</item-type>
+		<label>Water Consumption</label>
+		<description>Water consumption volume.</description>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+</thing:thing-descriptions>
