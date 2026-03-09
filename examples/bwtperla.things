@@ -1,0 +1,18 @@
+// BWT Perla Water Softener - Thing Configuration
+//
+// Required parameters:
+//   hostname - IP address or hostname of the BWT device
+//   password - Login Code (received via email upon BWT product registration)
+//
+// Optional parameters:
+//   port                          - HTTP port (default: 8080)
+//   currentDataPollingInterval    - Polling interval for live data in seconds (default: 60)
+//   consumptionDataPollingInterval - Polling interval for consumption data in seconds (default: 3600)
+
+Thing bwtperla:device:mysoftener "Water Softener" [
+    hostname="",
+    password="your-login-code",
+    port=8080,
+    currentDataPollingInterval=60,
+    consumptionDataPollingInterval=3600
+]

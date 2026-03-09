@@ -1,0 +1,172 @@
+// ============================================================================
+// BWT Perla Water Softener - Items Configuration
+// ============================================================================
+// All items are read-only. The only supported command is REFRESH.
+// Replace "mysoftener" with the Thing ID from your .things file.
+// ============================================================================
+
+
+// ============================================================================
+// Current Data - Device Status & Measurements
+// ============================================================================
+
+// --- Error & Status ---
+String   BWT_ActiveErrorIDs         "Active Error IDs [%s]"                     { channel="bwtperla:device:mysoftener:current-data#active-error-ids" }
+Number   BWT_ShowError              "Error State [MAP(bwt_error.map):%s]"       { channel="bwtperla:device:mysoftener:current-data#show-error" }
+Switch   BWT_OutOfService           "Out of Service [%s]"                       { channel="bwtperla:device:mysoftener:current-data#out-of-service" }
+String   BWT_FirmwareVersion        "Firmware Version [%s]"                     { channel="bwtperla:device:mysoftener:current-data#firmware-version" }
+
+// --- Flow Rate ---
+Number:VolumetricFlowRate  BWT_CurrentFlowrate  "Current Flow Rate [%.0f l/h]"  { channel="bwtperla:device:mysoftener:current-data#current-flowrate" }
+
+// --- Water Volume ---
+Number:Volume  BWT_BlendedWaterSinceSetup   "Blended Water Since Setup [%.0f l]"   { channel="bwtperla:device:mysoftener:current-data#blended-water-since-setup" }
+Number:Volume  BWT_WaterSinceSetup          "Water Since Setup [%.0f l]"           { channel="bwtperla:device:mysoftener:current-data#water-since-setup" }
+Number:Volume  BWT_WaterTreatedToday        "Water Treated Today [%.0f l]"         { channel="bwtperla:device:mysoftener:current-data#water-treated-current-day" }
+Number:Volume  BWT_WaterTreatedMonth        "Water Treated This Month [%.0f l]"    { channel="bwtperla:device:mysoftener:current-data#water-treated-current-month" }
+Number:Volume  BWT_WaterTreatedYear         "Water Treated This Year [%.0f l]"     { channel="bwtperla:device:mysoftener:current-data#water-treated-current-year" }
+
+// --- Input Water Hardness ---
+Number  BWT_HardnessIn_dH     "Input Hardness [%.0f °dH]"      { channel="bwtperla:device:mysoftener:current-data#hardness-in-dh" }
+Number  BWT_HardnessIn_fH     "Input Hardness [%.0f °fH]"      { channel="bwtperla:device:mysoftener:current-data#hardness-in-fh" }
+Number  BWT_HardnessIn_mmol   "Input Hardness [%.0f mmol/l]"   { channel="bwtperla:device:mysoftener:current-data#hardness-in-mmol" }
+Number  BWT_HardnessIn_CaCO3  "Input Hardness [%.0f ppm]"      { channel="bwtperla:device:mysoftener:current-data#hardness-in-caco3" }
+
+// --- Output Water Hardness ---
+Number  BWT_HardnessOut_dH     "Output Hardness [%.0f °dH]"     { channel="bwtperla:device:mysoftener:current-data#hardness-out-dh" }
+Number  BWT_HardnessOut_fH     "Output Hardness [%.0f °fH]"     { channel="bwtperla:device:mysoftener:current-data#hardness-out-fh" }
+Number  BWT_HardnessOut_mmol   "Output Hardness [%.0f mmol/l]"  { channel="bwtperla:device:mysoftener:current-data#hardness-out-mmol" }
+Number  BWT_HardnessOut_CaCO3  "Output Hardness [%.0f ppm]"     { channel="bwtperla:device:mysoftener:current-data#hardness-out-caco3" }
+
+// --- Column Capacity ---
+Number  BWT_CapacityColumn1  "Capacity Column 1 [%d ml*°dH]"  { channel="bwtperla:device:mysoftener:current-data#capacity-column1" }
+Number  BWT_CapacityColumn2  "Capacity Column 2 [%d ml*°dH]"  { channel="bwtperla:device:mysoftener:current-data#capacity-column2" }
+
+// --- Regenerative (Salt) ---
+Number:Dimensionless  BWT_SaltLevel          "Salt Level [%.0f %%]"               { channel="bwtperla:device:mysoftener:current-data#regenerativ-level" }
+Number:Time           BWT_SaltRemainingDays  "Salt Remaining [%.0f d]"            { channel="bwtperla:device:mysoftener:current-data#regenerativ-remaining-days" }
+Number:Mass           BWT_SaltSinceSetup     "Salt Consumed Since Setup [%.0f g]" { channel="bwtperla:device:mysoftener:current-data#regenerativ-since-setup" }
+
+// --- Regeneration Counts ---
+Number  BWT_RegenCountColumn1     "Regen Count Column 1 [%d]"      { channel="bwtperla:device:mysoftener:current-data#regeneration-count-column1" }
+Number  BWT_RegenCountColumn2     "Regen Count Column 2 [%d]"      { channel="bwtperla:device:mysoftener:current-data#regeneration-count-column2" }
+Number  BWT_RegenCountSinceSetup  "Regen Count Since Setup [%d]"   { channel="bwtperla:device:mysoftener:current-data#regeneration-count-since-setup" }
+
+// --- Last Regeneration & Service Dates ---
+DateTime  BWT_LastRegenColumn1     "Last Regen Column 1 [%1$td.%1$tm.%1$tY %1$tH:%1$tM]"    { channel="bwtperla:device:mysoftener:current-data#last-regeneration-column1" }
+DateTime  BWT_LastRegenColumn2     "Last Regen Column 2 [%1$td.%1$tm.%1$tY %1$tH:%1$tM]"    { channel="bwtperla:device:mysoftener:current-data#last-regeneration-column2" }
+DateTime  BWT_LastServiceCustomer  "Last Customer Service [%1$td.%1$tm.%1$tY %1$tH:%1$tM]"  { channel="bwtperla:device:mysoftener:current-data#last-service-customer" }
+DateTime  BWT_LastServiceTech      "Last Technician Service [%1$td.%1$tm.%1$tY %1$tH:%1$tM]" { channel="bwtperla:device:mysoftener:current-data#last-service-technician" }
+
+// --- Holiday Mode & Dosing ---
+Number         BWT_HolidayMode       "Holiday Mode [%d]"                       { channel="bwtperla:device:mysoftener:current-data#holiday-mode" }
+Number:Volume  BWT_DosingSinceSetup  "Dosing Since Setup [%.0f ml]"            { channel="bwtperla:device:mysoftener:current-data#dosing-since-setup" }
+
+
+// ============================================================================
+// Daily Consumption - Water usage per 30-minute slot (current day)
+// ============================================================================
+
+Number:Volume  BWT_Daily_0000_0029  "00:00-00:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0000-0029" }
+Number:Volume  BWT_Daily_0030_0059  "00:30-00:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0030-0059" }
+Number:Volume  BWT_Daily_0100_0129  "01:00-01:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0100-0129" }
+Number:Volume  BWT_Daily_0130_0159  "01:30-01:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0130-0159" }
+Number:Volume  BWT_Daily_0200_0229  "02:00-02:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0200-0229" }
+Number:Volume  BWT_Daily_0230_0259  "02:30-02:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0230-0259" }
+Number:Volume  BWT_Daily_0300_0329  "03:00-03:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0300-0329" }
+Number:Volume  BWT_Daily_0330_0359  "03:30-03:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0330-0359" }
+Number:Volume  BWT_Daily_0400_0429  "04:00-04:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0400-0429" }
+Number:Volume  BWT_Daily_0430_0459  "04:30-04:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0430-0459" }
+Number:Volume  BWT_Daily_0500_0529  "05:00-05:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0500-0529" }
+Number:Volume  BWT_Daily_0530_0559  "05:30-05:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0530-0559" }
+Number:Volume  BWT_Daily_0600_0629  "06:00-06:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0600-0629" }
+Number:Volume  BWT_Daily_0630_0659  "06:30-06:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0630-0659" }
+Number:Volume  BWT_Daily_0700_0729  "07:00-07:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0700-0729" }
+Number:Volume  BWT_Daily_0730_0759  "07:30-07:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0730-0759" }
+Number:Volume  BWT_Daily_0800_0829  "08:00-08:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0800-0829" }
+Number:Volume  BWT_Daily_0830_0859  "08:30-08:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0830-0859" }
+Number:Volume  BWT_Daily_0900_0929  "09:00-09:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0900-0929" }
+Number:Volume  BWT_Daily_0930_0959  "09:30-09:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-0930-0959" }
+Number:Volume  BWT_Daily_1000_1029  "10:00-10:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1000-1029" }
+Number:Volume  BWT_Daily_1030_1059  "10:30-10:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1030-1059" }
+Number:Volume  BWT_Daily_1100_1129  "11:00-11:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1100-1129" }
+Number:Volume  BWT_Daily_1130_1159  "11:30-11:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1130-1159" }
+Number:Volume  BWT_Daily_1200_1229  "12:00-12:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1200-1229" }
+Number:Volume  BWT_Daily_1230_1259  "12:30-12:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1230-1259" }
+Number:Volume  BWT_Daily_1300_1329  "13:00-13:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1300-1329" }
+Number:Volume  BWT_Daily_1330_1359  "13:30-13:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1330-1359" }
+Number:Volume  BWT_Daily_1400_1429  "14:00-14:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1400-1429" }
+Number:Volume  BWT_Daily_1430_1459  "14:30-14:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1430-1459" }
+Number:Volume  BWT_Daily_1500_1529  "15:00-15:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1500-1529" }
+Number:Volume  BWT_Daily_1530_1559  "15:30-15:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1530-1559" }
+Number:Volume  BWT_Daily_1600_1629  "16:00-16:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1600-1629" }
+Number:Volume  BWT_Daily_1630_1659  "16:30-16:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1630-1659" }
+Number:Volume  BWT_Daily_1700_1729  "17:00-17:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1700-1729" }
+Number:Volume  BWT_Daily_1730_1759  "17:30-17:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1730-1759" }
+Number:Volume  BWT_Daily_1800_1829  "18:00-18:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1800-1829" }
+Number:Volume  BWT_Daily_1830_1859  "18:30-18:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1830-1859" }
+Number:Volume  BWT_Daily_1900_1929  "19:00-19:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1900-1929" }
+Number:Volume  BWT_Daily_1930_1959  "19:30-19:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-1930-1959" }
+Number:Volume  BWT_Daily_2000_2029  "20:00-20:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2000-2029" }
+Number:Volume  BWT_Daily_2030_2059  "20:30-20:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2030-2059" }
+Number:Volume  BWT_Daily_2100_2129  "21:00-21:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2100-2129" }
+Number:Volume  BWT_Daily_2130_2159  "21:30-21:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2130-2159" }
+Number:Volume  BWT_Daily_2200_2229  "22:00-22:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2200-2229" }
+Number:Volume  BWT_Daily_2230_2259  "22:30-22:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2230-2259" }
+Number:Volume  BWT_Daily_2300_2329  "23:00-23:29 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2300-2329" }
+Number:Volume  BWT_Daily_2330_2359  "23:30-23:59 [%.0f l]"  { channel="bwtperla:device:mysoftener:daily-data#slot-2330-2359" }
+
+
+// ============================================================================
+// Monthly Consumption - Water usage per day (current month)
+// ============================================================================
+
+Number:Volume  BWT_Monthly_Day01  "Day 1 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-01" }
+Number:Volume  BWT_Monthly_Day02  "Day 2 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-02" }
+Number:Volume  BWT_Monthly_Day03  "Day 3 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-03" }
+Number:Volume  BWT_Monthly_Day04  "Day 4 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-04" }
+Number:Volume  BWT_Monthly_Day05  "Day 5 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-05" }
+Number:Volume  BWT_Monthly_Day06  "Day 6 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-06" }
+Number:Volume  BWT_Monthly_Day07  "Day 7 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-07" }
+Number:Volume  BWT_Monthly_Day08  "Day 8 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-08" }
+Number:Volume  BWT_Monthly_Day09  "Day 9 [%.0f l]"   { channel="bwtperla:device:mysoftener:monthly-data#day-09" }
+Number:Volume  BWT_Monthly_Day10  "Day 10 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-10" }
+Number:Volume  BWT_Monthly_Day11  "Day 11 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-11" }
+Number:Volume  BWT_Monthly_Day12  "Day 12 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-12" }
+Number:Volume  BWT_Monthly_Day13  "Day 13 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-13" }
+Number:Volume  BWT_Monthly_Day14  "Day 14 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-14" }
+Number:Volume  BWT_Monthly_Day15  "Day 15 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-15" }
+Number:Volume  BWT_Monthly_Day16  "Day 16 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-16" }
+Number:Volume  BWT_Monthly_Day17  "Day 17 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-17" }
+Number:Volume  BWT_Monthly_Day18  "Day 18 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-18" }
+Number:Volume  BWT_Monthly_Day19  "Day 19 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-19" }
+Number:Volume  BWT_Monthly_Day20  "Day 20 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-20" }
+Number:Volume  BWT_Monthly_Day21  "Day 21 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-21" }
+Number:Volume  BWT_Monthly_Day22  "Day 22 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-22" }
+Number:Volume  BWT_Monthly_Day23  "Day 23 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-23" }
+Number:Volume  BWT_Monthly_Day24  "Day 24 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-24" }
+Number:Volume  BWT_Monthly_Day25  "Day 25 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-25" }
+Number:Volume  BWT_Monthly_Day26  "Day 26 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-26" }
+Number:Volume  BWT_Monthly_Day27  "Day 27 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-27" }
+Number:Volume  BWT_Monthly_Day28  "Day 28 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-28" }
+Number:Volume  BWT_Monthly_Day29  "Day 29 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-29" }
+Number:Volume  BWT_Monthly_Day30  "Day 30 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-30" }
+Number:Volume  BWT_Monthly_Day31  "Day 31 [%.0f l]"  { channel="bwtperla:device:mysoftener:monthly-data#day-31" }
+
+
+// ============================================================================
+// Yearly Consumption - Water usage per month (current year)
+// ============================================================================
+
+Number:Volume  BWT_Yearly_Month01  "January [%.0f l]"    { channel="bwtperla:device:mysoftener:yearly-data#month-01" }
+Number:Volume  BWT_Yearly_Month02  "February [%.0f l]"   { channel="bwtperla:device:mysoftener:yearly-data#month-02" }
+Number:Volume  BWT_Yearly_Month03  "March [%.0f l]"      { channel="bwtperla:device:mysoftener:yearly-data#month-03" }
+Number:Volume  BWT_Yearly_Month04  "April [%.0f l]"      { channel="bwtperla:device:mysoftener:yearly-data#month-04" }
+Number:Volume  BWT_Yearly_Month05  "May [%.0f l]"        { channel="bwtperla:device:mysoftener:yearly-data#month-05" }
+Number:Volume  BWT_Yearly_Month06  "June [%.0f l]"       { channel="bwtperla:device:mysoftener:yearly-data#month-06" }
+Number:Volume  BWT_Yearly_Month07  "July [%.0f l]"       { channel="bwtperla:device:mysoftener:yearly-data#month-07" }
+Number:Volume  BWT_Yearly_Month08  "August [%.0f l]"     { channel="bwtperla:device:mysoftener:yearly-data#month-08" }
+Number:Volume  BWT_Yearly_Month09  "September [%.0f l]"  { channel="bwtperla:device:mysoftener:yearly-data#month-09" }
+Number:Volume  BWT_Yearly_Month10  "October [%.0f l]"    { channel="bwtperla:device:mysoftener:yearly-data#month-10" }
+Number:Volume  BWT_Yearly_Month11  "November [%.0f l]"   { channel="bwtperla:device:mysoftener:yearly-data#month-11" }
+Number:Volume  BWT_Yearly_Month12  "December [%.0f l]"   { channel="bwtperla:device:mysoftener:yearly-data#month-12" }
