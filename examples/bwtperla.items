@@ -53,7 +53,7 @@ Number  BWT_CapacityColumn1  "Capacity Column 1 [%d ml*°dH]"  (BWT_WaterSoftene
 Number  BWT_CapacityColumn2  "Capacity Column 2 [%d ml*°dH]"  (BWT_WaterSoftener)  ["Measurement"]  { channel="bwtperla:device:mysoftener:current-data#capacity-column2", stateDescription=""[readOnly=true] }
 
 // --- Regenerative (Salt) ---
-Number:Dimensionless  BWT_SaltLevel          "Salt Level [%.0f %%]"               (BWT_WaterSoftener)  ["Measurement"]  { channel="bwtperla:device:mysoftener:current-data#regenerativ-level",          stateDescription=""[readOnly=true] }
+Number:Dimensionless  BWT_SaltLevel          "Salt Level [%.0f %%]"               <cistern>  (BWT_WaterSoftener)  ["Measurement"]  { channel="bwtperla:device:mysoftener:current-data#regenerativ-level",          stateDescription=""[readOnly=true] }
 Number:Time           BWT_SaltRemainingDays  "Salt Remaining [%.0f d]"            (BWT_WaterSoftener)  ["Measurement"]  { channel="bwtperla:device:mysoftener:current-data#regenerativ-remaining-days",  stateDescription=""[readOnly=true] }
 Number:Mass           BWT_SaltSinceSetup     "Salt Consumed Since Setup [%.0f g]" (BWT_WaterSoftener)  ["Measurement"]  { channel="bwtperla:device:mysoftener:current-data#regenerativ-since-setup",     stateDescription=""[readOnly=true] }
 
