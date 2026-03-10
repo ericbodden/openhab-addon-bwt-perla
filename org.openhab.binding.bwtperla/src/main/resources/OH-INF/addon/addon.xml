@@ -5,7 +5,7 @@
 
 	<type>binding</type>
 	<name>BWT Perla Binding</name>
-	<description>Binding for BWT Perla and Rondomat Duo water softeners via local REST API.</description>
+	<description>Binding for BWT Perla and Rondomat Duo water softeners via local REST API. Generated directly from BWT's spec using Anthropic Claude Code.</description>
 	<connection>local</connection>
 
 </addon:addon>
