@@ -23,7 +23,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 1. Download the latest JAR from [Releases](../../releases)
 2. Copy the JAR to your OpenHAB `addons/` folder:
    ```
-   cp org.openhab.binding.bwtperla-5.1.0-SNAPSHOT.jar /path/to/openhab/addons/
+   cp org.openhab.binding.bwtperla-1.0.1.jar /path/to/openhab/addons/
    ```
 3. The binding will be loaded automatically (or restart OpenHAB)
 
@@ -34,7 +34,7 @@ cd org.openhab.binding.bwtperla
 mvn clean package
 ```
 
-The JAR is produced in `target/org.openhab.binding.bwtperla-5.1.0-SNAPSHOT.jar`.
+The JAR is produced in `target/org.openhab.binding.bwtperla-1.0.1.jar`.
 
 ## Configuration
 
