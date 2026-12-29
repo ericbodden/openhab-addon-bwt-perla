@@ -3,7 +3,7 @@
 	xmlns:config-description="https://openhab.org/schemas/config-description/v1.0.0"
 	xsi:schemaLocation="https://openhab.org/schemas/config-description/v1.0.0 https://openhab.org/schemas/config-description-1.0.0.xsd">
 
-	<config-description uri="binding:bwtperla">
+	<config-description uri="ui:waterdashboard">
 		<parameter-group name="costs">
 			<label>Costs</label>
 			<description>Shown in the dashboard once a price is entered. Only water that runs through the device is counted.</description>

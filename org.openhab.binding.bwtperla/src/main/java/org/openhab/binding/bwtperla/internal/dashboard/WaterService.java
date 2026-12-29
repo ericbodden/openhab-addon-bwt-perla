@@ -19,6 +19,7 @@ import org.openhab.binding.bwtperla.internal.handler.DeviceListener;
 import org.openhab.binding.bwtperla.internal.kit.CloudConnector;
 import org.openhab.binding.bwtperla.internal.kit.Startup;
 import org.openhab.core.common.ThreadPoolManager;
+import org.openhab.core.config.core.ConfigurableService;
 import org.openhab.core.i18n.LocaleProvider;
 import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.i18n.TranslationProvider;
@@ -31,6 +32,7 @@ import org.openhab.core.storage.StorageService;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.link.ItemChannelLinkRegistry;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.Constants;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -42,9 +44,12 @@ import org.slf4j.LoggerFactory;
 /**
  * Knows all devices, keeps the totals of their days up to date and sends notifications if the user wants them.
  */
-@Component(service = { WaterService.class, DeviceListener.class }, configurationPid = "binding.bwtperla")
+@Component(service = { WaterService.class, DeviceListener.class }, configurationPid = WaterService.PID, //
+        property = Constants.SERVICE_PID + "=" + WaterService.PID)
+@ConfigurableService(category = "ui", label = "Water Dashboard", description_uri = "ui:waterdashboard")
 @NonNullByDefault
 public class WaterService implements DeviceListener {
+    static final String PID = "org.openhab.waterdashboard";
     private static final String STORAGE = "org.openhab.bwtperla.";
     /** The page may ask more often, the device is not bothered */
     private static final long REFRESH = 9_000;

@@ -98,7 +98,7 @@ The add-on does not store the counters a second time. It only keeps the totals o
 
 ### Settings
 
-_Settings → Add-on Settings → BWT Perla Binding_, or `services/bwtperla.cfg` with lines like `binding.bwtperla:waterPrice=2.10`.
+_Settings → Add-on Settings → Water Dashboard_, the link at the bottom of the page, or a file `services/waterdashboard.cfg` with lines like `waterPrice=2.10`.
 
 | Setting | Name | Default |
 |---|---|---|
