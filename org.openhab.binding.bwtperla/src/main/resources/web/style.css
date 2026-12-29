@@ -56,5 +56,6 @@
 [data-layout="flat"] #house { flex: 1 1 0; min-height: 200px; width: 100%; max-width: none; padding: 0; position: relative; }
 [data-layout="flat"] #house svg { position: absolute; inset: 0; height: 100%; }
 :where([data-layout="wide"]) #house { max-width: min(100%, max(300px, calc((100vh - 250px) * 1.24))); }
-.figure.plain b { font-size: 18px; text-align: right; }
+.figure.plain b { font-size: inherit; text-align: right; }
+#aspects { justify-content: flex-start; }
 #house .brine { stroke: var(--salt); stroke-width: 2.5; stroke-dasharray: 1 5; }

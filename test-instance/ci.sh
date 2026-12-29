@@ -20,10 +20,13 @@ wait_for() { local n=$1; shift; for _ in $(seq "$n"); do "$@" >/dev/null 2>&1 &&
 trap finish EXIT
 mkdir -p "$REPORT" "$WORK"/{addons,conf/services,conf/persistence,userdata}
 cp -r "scenarios/$SCENARIO/." "$WORK/conf/"
-printf 'org.openhab.i18n:timezone=Europe/Berlin\norg.openhab.i18n:language=en\norg.openhab.i18n:region=DE\norg.openhab.restauth:implicitUserRole=%s\n' "$([ "$MODE" = login ] && echo false || echo true)" > "$WORK/conf/services/runtime.cfg"
+printf 'org.openhab.i18n:timezone=Europe/Berlin\norg.openhab.i18n:language=en\norg.openhab.i18n:region=DE\norg.openhab.restauth:allowBasicAuth=true\norg.openhab.restauth:implicitUserRole=%s\n' "$([ "$MODE" = login ] && echo false || echo true)" > "$WORK/conf/services/runtime.cfg"
 printf 'package = minimal\nremote = false\n' > "$WORK/conf/services/addons.cfg"
 printf 'Strategies {\n    everyMinute : "0 * * * * ?"\n}\nItems {\n    * : strategy = everyMinute\n}\n' > "$WORK/conf/persistence/rrd4j.persist"
-cp ../org.openhab.binding.bwtperla/target/org.openhab.binding.bwtperla-*.jar "$WORK/addons/"
+JAR=$(ls ../org.openhab.binding.bwtperla/target/org.openhab.binding.bwtperla-*.jar | head -1); OLD=org.openhab.binding.bwtperla-1.0.1.jar
+if [ "$MODE" = bare ]; then # update from the version without a dashboard
+    curl -sSfL "https://github.com/ericbodden/openhab-addon-bwt-perla/releases/download/v1.0.1/$OLD" -o "$WORK/addons/$OLD"
+else cp "$JAR" "$WORK/addons/"; fi
 curl -sSfL "https://openhab.jfrog.io/artifactory/libs-release/org/openhab/addons/bundles/org.openhab.persistence.rrd4j/5.3.0/$RRD" -o "$WORK/addons/$RRD"
 docker pull -q "$IMAGE" >/dev/null
 docker run --rm --entrypoint sh -v "$WORK/userdata:/target" "$IMAGE" -c "cp -r /openhab/dist/userdata/. /target/ && chmod -R a+rwX /target"
@@ -36,10 +39,15 @@ node fake-bwt.mjs 9090 "$WORK/history/end.json" & FAKE=$!
 docker run -d --name "$NAME" -p 8080:8080 --add-host host.docker.internal:host-gateway \
     -v "$WORK/addons:/openhab/addons" -v "$WORK/conf:/openhab/conf" -v "$WORK/userdata:/openhab/userdata" "$IMAGE" >/dev/null
 wait_for 180 curl -sf "$B/rest/"
+if [ "$MODE" = bare ]; then
+    wait_for 90 sh -c "curl -s http://localhost:9090/control | grep -qE '^[1-9]'"; echo "1.0.1 is running"
+    rm "$WORK/addons/$OLD"; sleep 5; cp "$JAR" "$WORK/addons/"
+fi
 wait_for 90 sh -c "curl -s -o /dev/null -w '%{http_code}' $B/rest/waterdashboard/info | grep -qE '200|401'"
 wait_for 60 curl -sf "$B/waterdashboard/index.html"
 case $MODE in
 items)
+    wait_for 60 sh -c "docker exec $NAME /openhab/runtime/bin/client -p habopen 'openhab:users add admin admin administrator' | grep -qiE 'created|added|exist'"
     node check.mjs items $B "$WORK/history/truth.json"
     node shots.mjs $B "$REPORT" 'items-live=lang=de&theme=light@360' 'items-day=period=day&lang=de&theme=dark@400' 'items-month=period=month&lang=en@400' \
         'demo-live=demo=1&lang=de&theme=light@400' 'demo-live-dark=demo=1&lang=en&theme=dark@360' 'demo-alerts=demo=1&alerts=1&lang=de&theme=light@360' 'demo-day=demo=1&period=day&lang=de&theme=light@400' \

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 const [port, file] = process.argv.slice(2);
 const start = Date.now(), base = file && existsSync(file) ? JSON.parse(readFileSync(file)) : [100000, 78000, 60000, 200];
-let online = true, extra = {};
+let online = true, extra = {}, count = 0;
 const two = (n) => String(n).padStart(2, "0");
 const table = (name, count, value) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`${name}${two(i + 1)}_l`, value(i)]));
 const answers = {
@@ -26,9 +26,9 @@ createServer((q, r) => {
     if (url.pathname === "/control") {
         if (url.searchParams.has("online")) online = url.searchParams.get("online") === "1";
         if (url.searchParams.has("set")) extra = JSON.parse(url.searchParams.get("set"));
-        r.end("ok");
+        r.end(`${count} answers`);
     } else if (!online) q.socket.destroy();
     else if (q.headers.authorization !== `Basic ${Buffer.from("user:secret-code").toString("base64")}`) r.writeHead(401).end();
-    else if (answers[name]) r.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(answers[name]()));
+    else if (answers[name] && ++count) r.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(answers[name]()));
     else r.writeHead(404).end();
 }).listen(Number(port), "0.0.0.0");

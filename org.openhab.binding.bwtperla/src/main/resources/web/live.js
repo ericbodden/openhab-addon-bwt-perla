@@ -101,5 +101,5 @@ export const keyFigures = (el, w, zone, cost, money) => {
     const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "") : "")
-        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration, zone) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(100 * w.softShare, 0), m: num(100 - 100 * w.softShare, 0) }) : ""}</small></div>`;
+        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration, zone) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(Math.round(100 * w.softShare), 0), m: num(100 - Math.round(100 * w.softShare), 0) }) : ""}</small></div>`;
 };

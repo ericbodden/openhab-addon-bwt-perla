@@ -86,6 +86,11 @@ const buildTiles = () => {
 };
 const kg = (v) => `${num(v, v < 10 ? 2 : 1)} kg`;
 const fillTiles = (v, whole) => {
+    if (!v.days && v.slot === undefined) { // nothing is known, which is not the same as nothing used
+        const names = shownAspect() === "water" ? { sum: "waterTotal", soft: "softened", mixed: "mixedIn", last: "salt" } : { sum: "saltTotal", perCubic: "perCubic", regenerations: "regenerations", last: "waterTotal" };
+        Object.entries(names).forEach(([k, name]) => tiles[k](t(name), "–"));
+        return;
+    }
     const percent = (x) => (v.water > 0 ? `${num((x / v.water) * 100, 0)} %` : ""), cost = D.costs(v, prices);
     const perDay = whole && v.days > 1 ? t("perDay", { v: litres(v.water / v.days) }) : "", salt = v.partial && !v.salt ? "–" : `${v.partial ? "≥ " : ""}${kg(v.salt)}`;
     if (shownAspect() === "water") {

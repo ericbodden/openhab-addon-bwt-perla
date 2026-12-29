@@ -34,6 +34,14 @@ if (mode === "locked") {
             assert.ok(Math.abs(v.salt - salt) < 5 && Math.abs(v.regenerations - regenerations) < 0.1, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
         });
         assert.ok(sum / closed.length < 5, `${sum / closed.length} litres off on average`);
+        const admin = { Authorization: `Basic ${Buffer.from("admin:admin").toString("base64")}`, "Content-Type": "application/json" };
+        const description = await fetch(`${base}/rest/config-descriptions/binding:bwtperla`, { headers: { ...admin, "Accept-Language": "de" } });
+        const parameters = (await description.json()).parameters;
+        assert.equal(parameters.find((p) => p.name === "saltPrice").label, "Salz je kg");
+        assert.equal(parameters.length, 8);
+        const saved = await fetch(`${base}/rest/addons/binding-bwtperla/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltDays: 80 }) });
+        assert.ok(saved.ok, `settings: ${saved.status} ${await saved.text()}`);
+        await until("prices", 20, async () => { const w = await get("live"); return w.prices.water === 4.5 && w.saltLow; });
         const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);
         assert.ok(Math.abs(share - 1) < 0.002, `total ${share}`);
         for (const d of [closed.at(-1), closed.at(-30)]) {
