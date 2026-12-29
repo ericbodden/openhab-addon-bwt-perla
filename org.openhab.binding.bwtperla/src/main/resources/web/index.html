@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Water Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="kit/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="kit/theme.js"></script>
+</head>
+<body>
+<main>
+  <div id="topbar">
+    <button id="close" type="button" data-label="back" hidden><svg viewBox="0 0 24 24"><path d="M19 12H5.5M11.5 6l-6 6 6 6"/></svg></button>
+    <div id="views" role="tablist" data-label="view">
+      <button type="button" role="tab" data-value="live" data-text="live"></button>
+      <button type="button" role="tab" data-value="history" data-text="history"></button>
+    </div>
+  </div>
+  <p id="message" role="status" hidden></p>
+  <div id="live" hidden>
+    <div id="alerts" role="status"></div>
+    <section class="card">
+      <div id="house" role="img"></div>
+      <p id="sentence"></p>
+    </section>
+    <section id="figures"></section>
+  </div>
+  <div id="history" hidden>
+    <div id="periods" role="tablist" data-label="period">
+      <button type="button" role="tab" data-value="day" data-text="day"></button>
+      <button type="button" role="tab" data-value="week" data-text="week"></button>
+      <button type="button" role="tab" data-value="month" data-text="month"></button>
+      <button type="button" role="tab" data-value="year" data-text="year"></button>
+      <button type="button" role="tab" data-value="total" data-text="total"></button>
+    </div>
+    <header id="head">
+      <div>
+        <h1 id="title"></h1>
+        <p id="date"></p>
+      </div>
+      <nav data-label="browse">
+        <button id="previous" type="button" data-label="previous"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+        <button id="next" type="button" data-label="next"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <button id="current" type="button" data-label="current"><svg viewBox="0 0 24 24"><path d="m6 6 6 6-6 6M12 6l6 6-6 6M20 5.5v13"/></svg></button>
+      </nav>
+    </header>
+    <section class="card">
+      <div class="readline"><p id="reading"></p><button id="open" type="button" data-text="open" hidden></button></div>
+      <div id="bars" tabindex="0" role="img" data-label="barChart"></div>
+    </section>
+    <section id="legend" data-label="legend"></section>
+    <div class="options" id="aspects">
+      <button type="button" data-value="water" data-text="water"></button>
+      <button type="button" data-value="salt" data-text="salt"></button>
+    </div>
+  </div>
+  <div id="footer"><a class="link" target="_top" href="/settings/addons/binding-bwtperla/config" data-text="settings"></a></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

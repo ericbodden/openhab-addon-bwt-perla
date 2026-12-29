@@ -21,6 +21,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import javax.measure.Unit;
 import javax.measure.quantity.Dimensionless;
@@ -82,8 +83,16 @@ public class BWTPerlaHandler extends BaseThingHandler {
     private @Nullable ScheduledFuture<?> currentDataJob;
     private @Nullable ScheduledFuture<?> consumptionDataJob;
 
+    private final @Nullable DeviceListener listener;
+
     public BWTPerlaHandler(Thing thing) {
+        this(thing, null);
+    }
+
+    /** @param listener gets all answers of the device for the dashboard */
+    public BWTPerlaHandler(Thing thing, @Nullable DeviceListener listener) {
         super(thing);
+        this.listener = listener;
     }
 
     @Override
@@ -107,6 +116,13 @@ public class BWTPerlaHandler extends BaseThingHandler {
         updateStatus(ThingStatus.UNKNOWN);
 
         apiClient = createApiClient(hostname, config.port, password);
+
+        DeviceListener listener = this.listener;
+        if (listener != null) {
+            String label = getThing().getLabel();
+            listener.started(getThing().getUID(), label == null ? "BWT" : label,
+                    () -> scheduler.execute(this::pollCurrentData));
+        }
 
         currentDataJob = scheduler.scheduleWithFixedDelay(this::pollCurrentData, 0,
                 config.currentDataPollingInterval, TimeUnit.SECONDS);
@@ -133,6 +149,10 @@ public class BWTPerlaHandler extends BaseThingHandler {
             consumptionDataJob = null;
         }
         apiClient = null;
+        DeviceListener listener = this.listener;
+        if (listener != null) {
+            listener.stopped(getThing().getUID());
+        }
     }
 
     @Override
@@ -156,7 +176,7 @@ public class BWTPerlaHandler extends BaseThingHandler {
         }
     }
 
-    private void pollCurrentData() {
+    private synchronized void pollCurrentData() {
         BWTPerlaApiClient client = apiClient;
         if (client == null) {
             return;
@@ -166,8 +186,22 @@ public class BWTPerlaHandler extends BaseThingHandler {
             CurrentDataDTO data = client.getCurrentData();
             updateStatus(ThingStatus.ONLINE);
             updateCurrentDataChannels(data);
+            tell(l -> l.current(getThing().getUID(), data));
         } catch (BWTPerlaApiException e) {
             updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            tell(l -> l.offline(getThing().getUID()));
+        }
+    }
+
+    /** A problem of the dashboard must not stop the polling */
+    private void tell(Consumer<DeviceListener> message) {
+        DeviceListener listener = this.listener;
+        if (listener != null) {
+            try {
+                message.accept(listener);
+            } catch (RuntimeException e) {
+                logger.warn("The dashboard could not take over the values: {}", e.toString());
+            }
         }
     }
 
@@ -187,6 +221,7 @@ public class BWTPerlaHandler extends BaseThingHandler {
         try {
             Map<String, Integer> monthlyData = client.getMonthlyData();
             updateConsumptionChannels(CHANNEL_GROUP_MONTHLY_DATA, monthlyData, "monthly");
+            tell(l -> l.monthly(getThing().getUID(), monthlyData));
         } catch (BWTPerlaApiException e) {
             logger.warn("Failed to poll monthly data: {}", e.getMessage());
         }
@@ -194,6 +229,7 @@ public class BWTPerlaHandler extends BaseThingHandler {
         try {
             Map<String, Integer> yearlyData = client.getYearlyData();
             updateConsumptionChannels(CHANNEL_GROUP_YEARLY_DATA, yearlyData, "yearly");
+            tell(l -> l.yearly(getThing().getUID(), yearlyData));
         } catch (BWTPerlaApiException e) {
             logger.warn("Failed to poll yearly data: {}", e.getMessage());
         }

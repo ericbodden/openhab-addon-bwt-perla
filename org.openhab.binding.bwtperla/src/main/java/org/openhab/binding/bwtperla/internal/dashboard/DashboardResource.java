@@ -1,0 +1,177 @@
+package org.openhab.binding.bwtperla.internal.dashboard;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.binding.bwtperla.internal.api.dto.CurrentDataDTO;
+import org.openhab.binding.bwtperla.internal.dashboard.WaterService.Connected;
+import org.openhab.core.auth.Role;
+import org.openhab.core.io.rest.RESTConstants;
+import org.openhab.core.io.rest.RESTResource;
+import org.osgi.framework.FrameworkUtil;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.jakartars.whiteboard.JakartarsWhiteboardConstants;
+import org.osgi.service.jakartars.whiteboard.propertytypes.JSONRequired;
+import org.osgi.service.jakartars.whiteboard.propertytypes.JakartarsApplicationSelect;
+import org.osgi.service.jakartars.whiteboard.propertytypes.JakartarsName;
+import org.osgi.service.jakartars.whiteboard.propertytypes.JakartarsResource;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
+
+/**
+ * Read-only REST resource of the dashboard. Water in litres, salt in grams. The address and the login code of the
+ * device are never part of an answer.
+ */
+@Component
+@JakartarsResource
+@JakartarsName(DashboardResource.PATH)
+@JakartarsApplicationSelect("(" + JakartarsWhiteboardConstants.JAKARTA_RS_NAME + "=" + RESTConstants.JAX_RS_NAME + ")")
+@JSONRequired
+@RolesAllowed({ Role.USER, Role.ADMIN })
+@Path(DashboardResource.PATH)
+@Produces(MediaType.APPLICATION_JSON)
+@NonNullByDefault
+public class DashboardResource implements RESTResource {
+
+    static final String PATH = "waterdashboard";
+
+    private final WaterService water;
+
+    @Activate
+    public DashboardResource(final @Reference WaterService water) {
+        this.water = water;
+    }
+
+    /** Devices and settings */
+    @GET
+    @RolesAllowed({ Role.USER, Role.ADMIN })
+    @Path("/info")
+    public Response info() {
+        Map<String, @Nullable Object> info = new LinkedHashMap<>();
+        info.put("version", FrameworkUtil.getBundle(DashboardResource.class).getVersion().toString());
+        info.put("timeZone", water.zone().getId());
+        info.put("devices", water.devices().entrySet().stream().map(e -> {
+            Device device = e.getValue().device();
+            CurrentDataDTO data = device.current;
+            Map<String, @Nullable Object> entry = new LinkedHashMap<>();
+            entry.put("id", e.getKey());
+            entry.put("label", e.getValue().label());
+            entry.put("online", device.online);
+            entry.put("firmware", data == null ? null : data.firmwareVersion);
+            entry.put("recordingSince", device.begin(Kind.WATER));
+            entry.put("importing", water.isImporting(e.getKey()));
+            return entry;
+        }).toList());
+        return Response.ok(info).build();
+    }
+
+    /** What is happening now */
+    @GET
+    @RolesAllowed({ Role.USER, Role.ADMIN })
+    @Path("/live")
+    public Response live(@QueryParam("device") @Nullable String id) {
+        return answer(id, (connected, result) -> {
+            Device device = connected.device();
+            Settings settings = water.settings();
+            synchronized (device) {
+                CurrentDataDTO data = device.current;
+                LocalDate today = device.date(System.currentTimeMillis());
+                result.put("online", device.online);
+                result.put("updated", device.updated);
+                result.put("today", device.day(today).get("values"));
+                result.put("usual", device.usual(today));
+                if (data == null) {
+                    return;
+                }
+                result.put("flow", data.currentFlowrate);
+                result.put("hardnessIn", data.hardnessInDH);
+                result.put("hardnessOut", data.hardnessOutDH);
+                result.put("softShare", Device.round(1 / device.blend(), 1000));
+                result.put("saltLevel", data.regenerativLevel);
+                result.put("saltDays", data.regenerativRemainingDays);
+                result.put("saltLow", data.regenerativRemainingDays >= 0
+                        && data.regenerativRemainingDays <= settings.saltDays());
+                result.put("lastRegeneration", device.lastRegeneration());
+                result.put("holiday", data.holidayModeStartTime);
+                result.put("errors", data.activeErrorIDs == null ? "" : data.activeErrorIDs);
+                result.put("problem", data.showError);
+                result.put("outOfService", data.outOfService != 0);
+                if (device.flow.isLongerThan(settings.continuousHours())) {
+                    result.put("running", Map.of("since", device.flow.since(), "litres", Math.round(device.flow.litres())));
+                }
+            }
+        });
+    }
+
+    /** Water per half hour of a day (YYYY-MM-DD) in the time zone of openHAB */
+    @GET
+    @RolesAllowed({ Role.USER, Role.ADMIN })
+    @Path("/day")
+    public Response day(@QueryParam("device") @Nullable String id, @QueryParam("date") @Nullable String date) {
+        LocalDate day;
+        try {
+            day = date == null ? LocalDate.now(water.zone()) : LocalDate.parse(date);
+        } catch (DateTimeParseException e) {
+            return Response.status(Status.BAD_REQUEST).entity(Map.of("error", "date must be YYYY-MM-DD")).build();
+        }
+        return answer(id, (connected, result) -> {
+            result.put("date", day.toString());
+            result.putAll(connected.device().day(day));
+        });
+    }
+
+    /** All days, and what the counters of the device show */
+    @GET
+    @RolesAllowed({ Role.USER, Role.ADMIN })
+    @Path("/days")
+    public Response days(@QueryParam("device") @Nullable String id) {
+        return answer(id, (connected, result) -> {
+            Device device = connected.device();
+            result.put("today", LocalDate.now(water.zone()).toString());
+            result.put("importing", water.isImporting(id == null ? water.devices().keySet().iterator().next() : id));
+            result.put("days", device.days());
+            result.put("months", device.months());
+            CurrentDataDTO data = device.current;
+            if (data != null) {
+                Map<String, Object> total = new LinkedHashMap<>();
+                Device.valuesOf(data).forEach((kind, value) -> total.put(kind.name().toLowerCase(), value));
+                result.put("total", total);
+            }
+        });
+    }
+
+    private Response answer(@Nullable String id, BiConsumer<Connected, Map<String, @Nullable Object>> fill) {
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
+        result.put("time", System.currentTimeMillis());
+        result.put("timeZone", water.zone().getId());
+        List<String> ids = List.copyOf(water.devices().keySet());
+        String wanted = id != null ? id : ids.isEmpty() ? null : ids.get(0);
+        Connected connected = wanted == null ? null : water.devices().get(wanted);
+        if (id != null && connected == null) {
+            return Response.status(Status.NOT_FOUND).entity(Map.of("error", "no such device")).build();
+        }
+        result.put("configured", connected != null);
+        if (wanted != null && connected != null) {
+            water.refresh(wanted);
+            Settings s = water.settings();
+            result.put("prices", Map.of("water", s.waterPrice() + s.wastewaterPrice(), "salt", s.saltPrice(), "currency", s.currency()));
+            fill.accept(connected, result);
+        }
+        return Response.ok(result).build();
+    }
+}

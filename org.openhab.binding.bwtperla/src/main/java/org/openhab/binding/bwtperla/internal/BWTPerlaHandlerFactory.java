@@ -19,12 +19,15 @@ import java.util.Set;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.bwtperla.internal.handler.BWTPerlaHandler;
+import org.openhab.binding.bwtperla.internal.handler.DeviceListener;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * The {@link BWTPerlaHandlerFactory} is responsible for creating things and thing handlers.
@@ -32,10 +35,17 @@ import org.osgi.service.component.annotations.Component;
  * @author OpenHAB Contributors - Initial contribution
  */
 @NonNullByDefault
-@Component(configurationPid = "binding.bwtperla", service = ThingHandlerFactory.class)
+@Component(service = ThingHandlerFactory.class)
 public class BWTPerlaHandlerFactory extends BaseThingHandlerFactory {
 
     private static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set.of(THING_TYPE_DEVICE);
+
+    private final DeviceListener listener;
+
+    @Activate
+    public BWTPerlaHandlerFactory(final @Reference DeviceListener listener) {
+        this.listener = listener;
+    }
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
@@ -47,7 +57,7 @@ public class BWTPerlaHandlerFactory extends BaseThingHandlerFactory {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
         if (THING_TYPE_DEVICE.equals(thingTypeUID)) {
-            return new BWTPerlaHandler(thing);
+            return new BWTPerlaHandler(thing, listener);
         }
 
         return null;

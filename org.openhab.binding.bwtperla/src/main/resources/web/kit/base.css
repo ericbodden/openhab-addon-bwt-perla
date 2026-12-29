@@ -1,0 +1,181 @@
+/* Layout and controls. The page defines the colours: ground, card, text, muted, lines, zero, accent, good, bad. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 760px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+[role="tablist"] { display: flex; gap: 4px; }
+[role="tablist"] button { flex: 1; min-width: 0; min-height: 40px; padding: 0 4px; background: none; color: var(--muted); border-radius: 12px; font-size: 15px; }
+[role="tablist"] button[aria-selected="true"] { color: var(--text); font-weight: 650; background: var(--card); }
+#topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+#views { flex: 1; }
+#close { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--card); }
+#views button { font-size: 17px; min-height: 44px; }
+#periods { margin-bottom: 10px; }
+.options { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.options button { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--card); color: var(--muted); }
+.options button[aria-pressed="true"] { color: var(--text); font-weight: 650; box-shadow: inset 0 0 0 1.5px var(--text); }
+header { display: flex; touch-action: pan-y; justify-content: space-between; align-items: center; padding: 0 4px 12px; }
+h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; }
+header p { margin: 2px 0 0; color: var(--muted); }
+nav { display: flex; flex: none; gap: 4px; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+nav button { width: 44px; height: 44px; border-radius: 50%; background: var(--card); }
+nav button:disabled { opacity: .35; cursor: default; }
+nav svg, #close svg { width: 24px; height: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#message { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--card); }
+.card { background: var(--card); border-radius: 20px; padding: 12px 0 8px; }
+.readline { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+#open { flex: none; margin-right: 12px; min-height: 32px; padding: 0 12px; border-radius: 10px; background: var(--ground); font-size: 14px; }
+#reading { margin: 0; padding: 0 16px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+#reading.active { color: var(--text); font-weight: 600; }
+#bars { touch-action: pan-y; user-select: none; -webkit-user-select: none; min-height: 352px; cursor: pointer; transition: opacity .18s; }
+#chart text, #bars text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#legend button { display: block; text-align: left; background: var(--card); border-radius: 16px; padding: 10px 14px; min-width: 0; transition: opacity .18s; }
+#legend button[aria-pressed="false"] .value { color: var(--muted); }
+#legend .name { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 14px; }
+#legend i { width: 14px; height: 4px; border-radius: 2px; background: var(--color); }
+#legend [aria-pressed="false"] i { background: var(--zero); }
+#legend .text { white-space: nowrap; }
+#legend i { flex: none; }
+#legend .switch { flex: none; margin-left: auto; width: 28px; height: 16px; border-radius: 8px; background: var(--color); position: relative; transition: background .18s; }
+#legend .switch::after { content: ""; position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); transition: left .18s; }
+#legend [aria-pressed="false"] .switch { background: var(--zero); }
+#legend [aria-pressed="false"] .switch::after { left: 2px; }
+#legend .value { display: block; font-size: 20px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#legend .extra { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; min-height: 1.35em; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { #legend { grid-template-columns: repeat(4, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#sentence { margin: 0; padding: 4px 16px 10px; }
+#figures { display: grid; gap: 8px; margin-top: 8px; }
+.figure { background: var(--card); border-radius: 16px; padding: 12px 16px; }
+.figure p { margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+.figure b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.figure div { height: 8px; border-radius: 4px; margin: 8px 0; background: var(--lines); overflow: hidden; }
+.figure div i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--color); transition: width .4s; }
+.figure .split { display: flex; gap: 3px; background: none; }
+.figure .split i { flex: 0 1 auto; min-width: 4px; border-radius: 4px 0 0 4px; }
+.figure .split .beyond { flex: 1 0 4px; width: auto; border-radius: 0 4px 4px 0; opacity: .5; }
+.figure small { color: var(--muted); font-size: 13px; }
+
+@media (max-width: 345px) {
+  main { padding-left: 8px; padding-right: 8px; }
+  #legend button { padding: 10px; }
+  #legend .name { gap: 5px; font-size: 13px; }
+  #legend i { width: 8px; }
+  #periods button { font-size: 14px; }
+}
+
+#footer { display: flex; justify-content: center; padding: 14px 0 4px; }
+#footer button, .link { background: none; color: var(--muted); font-size: 14px; min-height: 40px; padding: 0 12px; text-decoration: underline; text-underline-offset: 3px; }
+#message a { color: inherit; }
+
+/* Setup check */
+#setup .card { padding: 14px 16px; margin-bottom: 8px; }
+#setup h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
+#setup p { margin: 0 0 8px; color: var(--muted); }
+#setup ul { list-style: none; margin: 0; padding: 0; }
+#setup li { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 8px; padding: 9px 0; border-top: 1px solid var(--lines); }
+#setup li > i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; margin: 5px 0 0 2px; background: var(--zero); }
+#setup li[data-state="ok"] > i { background: var(--good); }
+#setup li[data-state="bad"] > i { background: var(--bad); }
+#setup li b { font-weight: 600; min-width: 0; }
+#setup li span { font-variant-numeric: tabular-nums; text-align: right; }
+#setup li small { grid-column: 2 / 4; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.settings { color: inherit; }
+@media (max-width: 380px) { #legend button { padding: 10px 12px; } #legend .name { font-size: 13px; gap: 6px; } #legend i { width: 10px; } }
+
+/* Landscape, as on a tablet on the wall: picture or chart on the left, values beside it, everything without scrolling.
+   theme.js decides on the arrangement, chart.js follows with the height of the charts. */
+:where([data-layout="wide"]) main { max-width: 1360px; padding-left: 16px; padding-right: 16px; }
+:where([data-layout="wide"]) #live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 34%); gap: 12px; align-items: start; }
+:where([data-layout="wide"]) #figures { margin-top: 0; gap: 12px; }
+:where([data-layout="wide"]) #history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); grid-template-rows: auto auto auto 1fr; gap: 0 12px; align-items: start; }
+:where([data-layout="wide"]) #head { grid-area: 1 / 1; }
+:where([data-layout="wide"]) #periods { grid-area: 1 / 2; align-self: center; }
+:where([data-layout="wide"]) #history > .card { grid-area: 2 / 1 / 5 / 2; }
+:where([data-layout="wide"]) #legend { grid-area: 2 / 2; margin-top: 0; grid-template-columns: 1fr 1fr; }
+:where([data-layout="wide"]) #legend button { padding: 10px 11px; }
+:where([data-layout="wide"]) #legend .name { gap: 5px; font-size: 13px; }
+:where([data-layout="wide"]) #legend i { width: 9px; }
+:where([data-layout="wide"]) #history > .options { grid-area: 3 / 2; }
+:where([data-layout="wide"]) #chart, :where([data-layout="wide"]) #chart.nobattery, :where([data-layout="wide"]) #bars { min-height: 0; }
+:where([data-layout="wide"]) #setup { columns: 2; column-gap: 12px; }
+:where([data-layout="wide"]) #setup .card { break-inside: avoid; margin-bottom: 12px; }
+:where([data-layout="wide"]) #periods button { font-size: 14px; }
+:where([data-layout="wide"]) #footer { padding: 6px 0 0; }
+/* Enough height: larger numbers that can be read from a distance */
+@media (min-height: 680px) {
+  :where([data-layout="wide"]) #legend { grid-template-columns: 1fr; }
+  :where([data-layout="wide"]) #legend button { padding: 12px 18px; }
+  :where([data-layout="wide"]) #legend .name { font-size: 16px; gap: 8px; }
+  :where([data-layout="wide"]) #legend i { width: 14px; }
+  :where([data-layout="wide"]) #legend .value { font-size: 26px; }
+  :where([data-layout="wide"]) #legend .extra { font-size: 15px; }
+  :where([data-layout="wide"]) .figure { padding: 16px 20px; }
+  :where([data-layout="wide"]) .figure p { font-size: 17px; align-items: baseline; }
+  :where([data-layout="wide"]) .figure b { font-size: 26px; }
+  :where([data-layout="wide"]) .figure div { height: 10px; border-radius: 5px; }
+  :where([data-layout="wide"]) .figure small { font-size: 15px; }
+  :where([data-layout="wide"]) #sentence { font-size: 17px; }
+}
+
+/* Phone in landscape and other low windows: the same in flat. Everything fills the visible height; the switch between the views is always
+   at the top right, the periods are above the chart. The link to the setup check is left to the upright view. */
+[data-layout="flat"] main {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(264px, 36%, 330px); grid-template-rows: repeat(5, auto) 1fr; column-gap: 8px;
+  max-width: 1000px; min-height: var(--visible-height);
+  padding: max(6px, calc(env(safe-area-inset-top) - var(--frame-top))) max(10px - var(--frame-right), env(safe-area-inset-right) - var(--frame-right), 2px)
+    max(6px, env(safe-area-inset-bottom)) max(10px - var(--frame-left), env(safe-area-inset-left) - var(--frame-left), 2px);
+}
+[data-layout="flat"] :is(#live, #history) { display: contents; }
+[data-layout="flat"] #message { grid-area: 1 / 1 / 2 / 3; margin-bottom: 4px; padding: 3px 12px; font-size: 13px; }
+[data-layout="flat"] #topbar { grid-area: 2 / 2; margin-bottom: 4px; gap: 4px; }
+[data-layout="flat"] #views button { min-height: 40px; font-size: 16px; }
+[data-layout="flat"] #close { width: 40px; height: 40px; }
+[data-layout="flat"] .card { position: relative; display: flex; flex-direction: column; border-radius: 16px; padding: 4px 0; }
+[data-layout="flat"] #live > .card { grid-area: 2 / 1 / 7 / 2; }
+[data-layout="flat"] #live .readline { position: absolute; left: 0; bottom: 6px; min-height: 0; font-size: 13px; }
+[data-layout="flat"] #sentence { order: -1; padding: 2px 14px 0; font-size: 14px; }
+[data-layout="flat"][data-low] #sentence { display: none; }
+[data-layout="flat"] #figures { grid-area: 3 / 2 / 7 / 3; margin-top: 0; gap: 5px; align-content: start; }
+[data-layout="flat"] .figure { padding: 7px 12px; }
+[data-layout="flat"] .figure div { height: 6px; margin: 5px 0; }
+[data-layout="flat"] .figure small { display: block; }
+[data-layout="flat"][data-low] .figure { padding-block: 4px; }
+[data-layout="flat"][data-low] .figure div { margin: 4px 0; }
+[data-layout="flat"] .figure:first-child:nth-last-child(n + 4), [data-layout="flat"] .figure:first-child:nth-last-child(n + 4) ~ .figure { padding-block: 3px; }
+[data-layout="flat"] .figure:first-child:nth-last-child(n + 4) div, [data-layout="flat"] .figure:first-child:nth-last-child(n + 4) ~ .figure div { height: 4px; margin: 3px 0; }
+[data-layout="flat"] #periods { grid-area: 2 / 1; margin-bottom: 4px; gap: 2px; }
+[data-layout="flat"] #periods button { flex: 1 1 auto; padding: 0 2px; font-size: 14px; }
+[data-layout="flat"] #history > .card { grid-area: 3 / 1 / 7 / 2; }
+[data-layout="flat"] #history .readline { min-height: 24px; }
+[data-layout="flat"] #reading { padding: 0 14px; }
+[data-layout="flat"] #reading:has(+ #open:not([hidden])) { padding-right: 90px; }
+[data-layout="flat"] #open { position: absolute; z-index: 1; top: 4px; right: 6px; min-height: 40px; margin: 0; }
+[data-layout="flat"] :is(#chart, #bars) { flex: 1 1 0; min-height: 170px; position: relative; }
+[data-layout="flat"] :is(#chart, #bars) svg { position: absolute; top: 0; left: 0; }
+[data-layout="flat"] #head { grid-area: 3 / 2; padding: 0 0 4px 4px; gap: 4px; }
+[data-layout="flat"] #head > div { min-width: 0; }
+[data-layout="flat"] #head h1 { font-size: 18px; }
+[data-layout="flat"] #head p { margin: 0; font-size: 12px; white-space: nowrap; }
+[data-layout="flat"] #head nav { gap: 2px; }
+[data-layout="flat"] #head nav button { width: 40px; height: 40px; }
+[data-layout="flat"] #legend { grid-area: 4 / 2; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 0; }
+[data-layout="flat"] #legend button { padding: 4px 8px; border-radius: 12px; }
+[data-layout="flat"] #legend .name { font-size: 13px; gap: 4px; }
+[data-layout="flat"] #legend i { display: none; }
+[data-layout="flat"] #legend .value { font-size: 18px; line-height: 1.25; }
+[data-layout="flat"] #legend .extra { font-size: 12px; }
+[data-layout="flat"] #legend button:disabled .extra { font-size: 11.5px; letter-spacing: -.02em; }
+[data-layout="flat"] #history > .options { grid-area: 5 / 2; margin-top: 5px; gap: 5px; }
+[data-layout="flat"] .options button { flex: 1; padding: 0 6px; font-size: 14px; }
+[data-layout="flat"] #setup { grid-area: 3 / 1 / 4 / 3; }
+[data-layout="flat"] #footer { grid-area: 4 / 1 / 5 / 3; }
+[data-layout="flat"] :is(#live, #history):not([hidden]) ~ #footer { display: none; }

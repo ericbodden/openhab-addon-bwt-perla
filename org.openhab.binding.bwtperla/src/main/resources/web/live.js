@@ -1,0 +1,104 @@
+// View "Now": a drawn section through a house. Water comes in from the street; one part runs through the resin, one part past it.
+import { alerts } from "./data.js";
+import { formatDay, num, t } from "./kit/i18n.js";
+
+const LINES = {
+    in: { d: "M0,262H112", color: "mixed", length: 112 },
+    soft: { d: "M112,262H182", color: "soft", length: 70 },
+    mixed: { d: "M112,262V192Q112,184 120,184H174Q182,184 182,192V262", color: "mixed", length: 220 },
+    out: { d: "M182,262H268Q276,262 276,254V126Q276,118 268,118H246", color: "soft", length: 250 }
+};
+const beads = Array.from({ length: 22 }, (_, i) => `<circle cx="${136 + (i % 4) * 7.5 + (Math.floor(i / 4) % 2) * 2}" cy="${214 + Math.floor(i / 4) * 8.5}" r="2.6"/>`).join("");
+const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
+<path class="earth" d="M0,172H360V290H0Z"/>
+<path class="wall" d="M84,104L192,30L300,104V282H84Z"/>
+<path class="room" d="M92,108L192,40L292,108V168H92Z"/><path class="room" d="M92,176H292V274H92Z"/>
+<path class="roof" d="M70,114L192,30L314,114"/>
+<path class="floor" d="M0,172H84M300,172H360"/>
+${Object.values(LINES).map((l) => `<path class="line" d="${l.d}"/>`).join("")}
+${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" d="${l.d}"/>`).join("")}
+<rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
+<g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}</g>
+<rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/>
+<path class="stream" d="M243,126V144"/><path class="tap" d="M262,118H249Q243,118 243,123"/>
+<path class="basin" d="M218,146H266Q264,166 250,166H234Q220,166 218,146Z"/>
+<text class="n" x="104" y="118" data-w="label"></text><text class="w big" x="104" y="145" data-w="flow"></text><text class="k" x="104" y="162">${t("litresPerHour")}</text>
+<text class="n" x="4" y="214">${t("supply")}</text><text class="w" x="4" y="240" data-w="in"></text>
+<text class="n" x="306" y="214">${t("atTap")}</text><text class="w" x="306" y="240" data-w="out"></text>
+<text class="k" x="221" y="198" text-anchor="middle" data-w="salt"></text></svg>`;
+
+/** Pulses of a line: more water = more and faster pulses. With a new speed go on where the first pulse is right now. */
+export const pulse = (length, litres, color, time = 0, old = null) => {
+    if (!(litres > 0)) return { html: "" };
+    const p = litres / 250, speed = 17 + 30 * Math.min(1, Math.sqrt(p / 5)), duration = Number((length / speed).toFixed(2));
+    const count = Math.max(1, Math.round((length / 75) * (1 + Math.min(2, p / 2))));
+    const phase = old?.duration ? (((time - old.start) / old.duration) % 1 + 1) % 1 : 0, start = time - phase * duration;
+    const html = (d) => Array.from({ length: count }, (_, i) => `<g fill="var(--${color})"><circle r="6.5" opacity=".28"/><circle r="3.2"/><animateMotion dur="${duration}s" begin="${(start - (i * duration) / count).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></g>`).join("");
+    return { html, start, duration };
+};
+
+const fit = (text, room) => {
+    text.style.fontSize = "";
+    const width = text.getComputedTextLength(), size = parseFloat(getComputedStyle(text).fontSize);
+    if (width > room) text.style.fontSize = `${((size * room) / width).toFixed(1)}px`;
+};
+const known = (v) => Number.isFinite(v);
+
+export const drawHouse = (el, w) => {
+    if (!el.querySelector("svg")) el.innerHTML = house();
+    const f = (s) => el.querySelector(s), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const flow = w.online === false ? 0 : w.flow || 0, share = known(w.softShare) ? w.softShare : 1;
+    const set = (name, text, room) => { const n = f(`[data-w="${name}"]`); n.textContent = text; fit(n, room); };
+    set("label", t("flowNow"), 104);
+    set("flow", known(w.flow) && w.online !== false ? num(flow, 0) : "–", 104);
+    set("in", known(w.hardnessIn) ? `${num(w.hardnessIn, 0)} °dH` : "–", 74);
+    set("out", known(w.hardnessOut) ? `${num(w.hardnessOut, 0)} °dH` : "–", 52);
+    set("salt", known(w.saltLevel) ? t("saltAt", { v: num(w.saltLevel, 0) }) : "", 74);
+    const h = 40 * Math.min(1, Math.max(0, (w.saltLevel || 0) / 100));
+    f(".level").setAttribute("height", h.toFixed(1));
+    f(".level").setAttribute("y", (249 - h).toFixed(1));
+    f("svg").classList.toggle("flowing", flow > 0);
+    const amounts = { in: flow, soft: flow * share, mixed: flow * (1 - share), out: flow };
+    const state = (el.pulses ||= {}), time = f("svg").getCurrentTime();
+    Object.entries(LINES).forEach(([n, l]) => {
+        const litres = Math.round(amounts[n] / 10) * 10, active = amounts[n] > 0;
+        f(`#way-${n}`).style.stroke = active ? `var(--${l.color})` : "";
+        const shown = calm ? 0 : active ? Math.max(10, litres) : 0;
+        if (state[n]?.litres === shown) return;
+        state[n] = { ...pulse(l.length, shown, l.color, time, state[n]), litres: shown };
+        f(`[data-p="${n}"]`).innerHTML = shown ? state[n].html(l.d) : "";
+    });
+    el.setAttribute("aria-label", sentence(w));
+};
+
+export const sentence = (w) => (w.online === false ? t("noAnswer") : w.flow > 0 ? t("flowing", { v: num(w.flow, 0) }) : t("notFlowing"));
+
+export const litres = (v, estimated) => (!known(v) ? "–" : `${estimated ? "≈ " : ""}${v < 1000 ? `${num(v, 0)} l` : `${num(v / 1000, v < 10000 ? 2 : 1)} m³`}`);
+
+export const showAlerts = (el, w, zone) => {
+    el.replaceChildren(...alerts(w).map((a) => {
+        const card = document.createElement("div"), title = document.createElement("b"), text = document.createElement("span");
+        card.className = "alert";
+        card.dataset.kind = a.kind;
+        const when = a.from ? new Date(a.from).toLocaleDateString(document.documentElement.lang, { day: "numeric", month: "long", timeZone: zone }) : "";
+        title.textContent = t(`alert.${a.key}`, { ...a, from: when });
+        text.textContent = t(`alert.${a.key}.text`, { ...a, from: when, litres: litres(a.litres ?? 0) });
+        card.append(title, " ", text);
+        return card;
+    }));
+};
+
+const ago = (time, zone) => {
+    const day = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(x)), clock = new Date(time).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit", timeZone: zone });
+    const days = Math.round((Date.parse(day(Date.now())) - Date.parse(day(time))) / 86400000);
+    return days === 0 ? t("todayAt", { time: clock }) : days === 1 ? t("yesterdayAt", { time: clock }) : formatDay(day(time), { day: "numeric", month: "long" });
+};
+
+export const keyFigures = (el, w, zone, cost, money) => {
+    const row = (color, name, value, share, small) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i></div><small>${small}</small></div>`;
+    const today = w.today, used = today?.water ?? null;
+    const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
+    el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
+        + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "") : "")
+        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration, zone) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(100 * w.softShare, 0), m: num(100 - 100 * w.softShare, 0) }) : ""}</small></div>`;
+};

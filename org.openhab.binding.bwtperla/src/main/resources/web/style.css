@@ -1,0 +1,58 @@
+/* Water Dashboard; colours checked for contrast and colour blindness. */
+:root {
+  --ground: #f0f2f3; --card: #ffffff; --text: #1a2023; --muted: #626d73; --lines: #e2e7ea; --zero: #a7b1b7;
+  --soft: #2f6fd6; --mixed: #a88400; --salt: #8a4fc4; --accent: #2f6fd6; --good: #12805f; --bad: #c8400a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
+    --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: #4d86e8; --good: #12936f; --bad: #e2571a;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
+  --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: #4d86e8; --good: #12936f; --bad: #e2571a;
+}
+
+#house { max-width: 520px; margin: 0 auto; padding: 4px 6px; }
+#house svg { display: block; width: 100%; height: auto; overflow: hidden; }
+#house path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#house .n { fill: var(--muted); font-size: 14px; }
+#house .k { fill: var(--muted); font-size: 12.5px; }
+#house .w { fill: var(--text); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+#house .big { font-size: 27px; }
+#house .earth { fill: var(--lines); opacity: .55; }
+#house .wall { fill: var(--lines); }
+#house .room { fill: var(--ground); }
+#house .roof { stroke: var(--muted); stroke-width: 7; }
+#house .floor { stroke: var(--zero); stroke-width: 1.5; }
+#house .line { stroke: var(--zero); stroke-width: 6; }
+#house .inner { stroke-width: 3.5; opacity: .5; transition: stroke .4s, opacity .4s; }
+#house .resin { fill: var(--card); stroke: var(--soft); stroke-width: 2.5; }
+#house .beads circle { fill: var(--soft); opacity: .35; }
+#house .store { fill: var(--card); stroke: var(--salt); stroke-width: 2.5; }
+#house .level { fill: var(--salt); }
+#house .tap { stroke: var(--muted); stroke-width: 5; }
+#house .basin { fill: var(--card); stroke: var(--muted); stroke-width: 2.5; }
+#house .stream { stroke: var(--soft); stroke-width: 4; stroke-dasharray: 5 5; opacity: 0; }
+#house .flowing .stream { opacity: 1; animation: pour .5s linear infinite; }
+@keyframes pour { to { stroke-dashoffset: -10; } }
+@media (prefers-reduced-motion: reduce) { #house .flowing .stream { animation: none; } }
+
+#alerts { display: grid; gap: 8px; margin-bottom: 8px; }
+#alerts:empty { display: none; }
+.alert { background: var(--card); border-radius: 16px; padding: 11px 16px 11px 20px; position: relative; overflow: hidden; }
+.alert::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--accent); }
+.alert[data-kind="bad"]::before { background: var(--bad); }
+.alert[data-kind="salt"]::before { background: var(--salt); }
+.alert b { display: block; font-weight: 650; }
+.alert span { color: var(--muted); font-size: 14px; }
+.figure.plain small { display: block; margin-top: 4px; }
+
+[data-layout="wide"] #alerts { grid-column: 1 / 3; }
+[data-layout="flat"] #alerts { grid-area: 1 / 1 / 2 / 3; margin-bottom: 4px; }
+[data-layout="flat"] .alert { padding: 4px 12px 4px 16px; border-radius: 10px; }
+[data-layout="flat"] .alert b, [data-layout="flat"] .alert span { display: inline; font-size: 13px; }
+[data-layout="flat"] #house { flex: 1 1 0; min-height: 200px; width: 100%; max-width: none; padding: 0; position: relative; }
+[data-layout="flat"] #house svg { position: absolute; inset: 0; height: 100%; }
+:where([data-layout="wide"]) #house { max-width: min(100%, max(300px, calc((100vh - 250px) * 1.24))); }
