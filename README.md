@@ -23,7 +23,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 1. Download the latest JAR from [Releases](../../releases)
 2. Copy the JAR to your OpenHAB `addons/` folder:
    ```
-   cp org.openhab.binding.bwtperla-1.0.1.jar /path/to/openhab/addons/
+   cp org.openhab.binding.bwtperla-1.0.2.jar /path/to/openhab/addons/
    ```
 3. The binding will be loaded automatically (or restart OpenHAB)
 
@@ -34,7 +34,7 @@ cd org.openhab.binding.bwtperla
 mvn clean package
 ```
 
-The JAR is produced in `target/org.openhab.binding.bwtperla-1.0.1.jar`.
+The JAR is produced in `target/org.openhab.binding.bwtperla-1.0.2.jar`.
 
 ## Configuration
 
@@ -78,11 +78,11 @@ Live device status polled at `currentDataPollingInterval` (default: 60 seconds).
 | `current-data#out-of-service` | Switch | Device out of service |
 | `current-data#firmware-version` | String | Firmware version |
 | `current-data#current-flowrate` | Number:VolumetricFlowRate | Current water flow rate (l/h) |
-| `current-data#blended-water-since-setup` | Number:Volume | Blended water since setup (l) |
-| `current-data#water-since-setup` | Number:Volume | Total treated water since setup (l) |
-| `current-data#water-treated-current-day` | Number:Volume | Water treated today (l) |
-| `current-data#water-treated-current-month` | Number:Volume | Water treated this month (l) |
-| `current-data#water-treated-current-year` | Number:Volume | Water treated this year (l) |
+| `current-data#blended-water-since-setup` | Number:Volume | All water that has left the device since setup, softened and mixed-in (l) |
+| `current-data#water-since-setup` | Number:Volume | Fully softened water since setup, without the hard water mixed in (l) |
+| `current-data#water-treated-current-day` | Number:Volume | Fully softened water today (l) |
+| `current-data#water-treated-current-month` | Number:Volume | Fully softened water this month (l) |
+| `current-data#water-treated-current-year` | Number:Volume | Fully softened water this year (l) |
 | `current-data#hardness-in-dh` | Number | Input hardness (°dH) |
 | `current-data#hardness-in-fh` | Number | Input hardness (°fH) |
 | `current-data#hardness-in-mmol` | Number | Input hardness (mmol/l) |
@@ -105,6 +105,8 @@ Live device status polled at `currentDataPollingInterval` (default: 60 seconds).
 | `current-data#last-service-technician` | DateTime | Last technician service |
 | `current-data#holiday-mode` | Number | Holiday mode (-1/0=off, 1=active, >1=scheduled UNIX timestamp) |
 | `current-data#dosing-since-setup` | Number:Volume | Dosing agent consumed since setup (ml, Hybrid only) |
+
+> **Which channel is the water consumption?** `blended-water-since-setup` counts everything that flows into the house. All other volumes, including the daily, monthly and yearly consumption below, only count the fully softened part. The hard water that is mixed in to reach the output hardness is missing there.
 
 ### Daily Consumption (48 channels)
 

@@ -58,15 +58,15 @@
 			<channel id="current-flowrate" typeId="current-flowrate"/>
 			<channel id="blended-water-since-setup" typeId="volume-liters">
 				<label>Blended Water Since Setup</label>
-				<description>Total blended output water since device setup.</description>
+				<description>All water that has left the device since setup: softened water and the hard water mixed in.</description>
 			</channel>
 			<channel id="water-since-setup" typeId="volume-liters">
 				<label>Water Since Setup</label>
-				<description>Total treated water since device setup.</description>
+				<description>Fully softened water since device setup, without the hard water mixed in.</description>
 			</channel>
 			<channel id="water-treated-current-day" typeId="volume-liters">
 				<label>Water Treated Today</label>
-				<description>Volume of water treated today.</description>
+				<description>Fully softened water today, without the hard water mixed in.</description>
 			</channel>
 			<channel id="water-treated-current-month" typeId="volume-liters">
 				<label>Water Treated This Month</label>

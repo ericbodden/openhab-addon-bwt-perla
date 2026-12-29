@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build
+        working-directory: org.openhab.binding.bwtperla
+        run: |
+          mvn -B -ntp verify > build.log 2>&1 && ok=1 || ok=0
+          cat build.log
+          # the first problems as an annotation, so that they can be read without opening the log
+          [ $ok = 1 ] || { grep -E '^\[ERROR\]' build.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Build::/'; echo; exit 1; }
+          grep -E 'Tests run:.*Time' build.log | tail -20 | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Tests::/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bwtperla-jar
+          path: org.openhab.binding.bwtperla/target/*.jar
+          if-no-files-found: error
