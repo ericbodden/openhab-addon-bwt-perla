@@ -139,25 +139,25 @@ class BWTPerlaApiClientTest {
         assertEquals(1, dto.showError);
         assertEquals(0, dto.outOfService);
         assertEquals("2.0291", dto.firmwareVersion);
-        assertEquals(120, dto.currentFlowrate);
-        assertEquals(500000, dto.blendedWaterSinceSetup);
-        assertEquals(600000, dto.waterSinceSetup);
-        assertEquals(350, dto.waterTreatedCurrentDay);
-        assertEquals(8500, dto.waterTreatedCurrentMonth);
-        assertEquals(95000, dto.waterTreatedCurrentYear);
-        assertEquals(21, dto.hardnessInDH);
-        assertEquals(37, dto.hardnessInFH);
-        assertEquals(4, dto.hardnessInMmol);
-        assertEquals(375, dto.hardnessInCaCO3);
-        assertEquals(4, dto.hardnessOutDH);
-        assertEquals(7, dto.hardnessOutFH);
-        assertEquals(1, dto.hardnessOutMmol);
-        assertEquals(71, dto.hardnessOutCaCO3);
-        assertEquals(250000, dto.capacityColumn1);
-        assertEquals(180000, dto.capacityColumn2);
-        assertEquals(65, dto.regenerativLevel);
-        assertEquals(42, dto.regenerativRemainingDays);
-        assertEquals(85000, dto.regenerativSinceSetup);
+        assertEquals(120.0, dto.currentFlowrate, 0.001);
+        assertEquals(500000.0, dto.blendedWaterSinceSetup, 0.001);
+        assertEquals(600000.0, dto.waterSinceSetup, 0.001);
+        assertEquals(350.0, dto.waterTreatedCurrentDay, 0.001);
+        assertEquals(8500.0, dto.waterTreatedCurrentMonth, 0.001);
+        assertEquals(95000.0, dto.waterTreatedCurrentYear, 0.001);
+        assertEquals(21.0, dto.hardnessInDH, 0.001);
+        assertEquals(37.0, dto.hardnessInFH, 0.001);
+        assertEquals(4.0, dto.hardnessInMmol, 0.001);
+        assertEquals(375.0, dto.hardnessInCaCO3, 0.001);
+        assertEquals(4.0, dto.hardnessOutDH, 0.001);
+        assertEquals(7.0, dto.hardnessOutFH, 0.001);
+        assertEquals(1.0, dto.hardnessOutMmol, 0.001);
+        assertEquals(71.0, dto.hardnessOutCaCO3, 0.001);
+        assertEquals(250000.0, dto.capacityColumn1, 0.001);
+        assertEquals(180000.0, dto.capacityColumn2, 0.001);
+        assertEquals(65.0, dto.regenerativLevel, 0.001);
+        assertEquals(42.0, dto.regenerativRemainingDays, 0.001);
+        assertEquals(85000.0, dto.regenerativSinceSetup, 0.001);
         assertEquals(156, dto.regenerationCountColumn1);
         assertEquals(154, dto.regenerationCountColumn2);
         assertEquals(310, dto.regenerationCountSinceSetup);
@@ -166,7 +166,41 @@ class BWTPerlaApiClientTest {
         assertEquals("2024-12-01 10:00:00", dto.lastServiceCustomer);
         assertEquals("2024-06-15 14:30:00", dto.lastServiceTechnician);
         assertEquals(0, dto.holidayModeStartTime);
-        assertEquals(12500, dto.dosingSinceSetup);
+        assertEquals(12500.0, dto.dosingSinceSetup, 0.001);
+    }
+
+    /**
+     * Some firmware versions / device models report measurement values as
+     * decimals (e.g. water hardness in mmol/l). Ensure such responses are
+     * parsed without a NumberFormatException. See issue: int DTO fields break
+     * on decimal values.
+     */
+    @Test
+    void testCurrentDataDeserializationWithDecimalValues() {
+        String json = """
+                {
+                    "ActiveErrorIDs": "",
+                    "ShowError": 0,
+                    "OutOfService": 0,
+                    "FirmwareVersion": "2.0402",
+                    "CurrentFlowrate_l_h": 12.5,
+                    "HardnessIN_dH": 12.0,
+                    "HardnessIN_mmol_l": 2.1,
+                    "HardnessOUT_dH": 3.5,
+                    "HardnessOUT_mmol_l": 0.6,
+                    "RegenerativLevel": 82.5,
+                    "RegenerativRemainingDays": 112.5
+                }
+                """;
+        Gson gson = new Gson();
+        CurrentDataDTO dto = gson.fromJson(json, CurrentDataDTO.class);
+
+        assertNotNull(dto);
+        assertEquals(12.5, dto.currentFlowrate, 0.001);
+        assertEquals(2.1, dto.hardnessInMmol, 0.001);
+        assertEquals(0.6, dto.hardnessOutMmol, 0.001);
+        assertEquals(82.5, dto.regenerativLevel, 0.001);
+        assertEquals(112.5, dto.regenerativRemainingDays, 0.001);
     }
 
     @Test

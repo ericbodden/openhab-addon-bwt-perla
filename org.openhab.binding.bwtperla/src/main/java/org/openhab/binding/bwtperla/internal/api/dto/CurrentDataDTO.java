@@ -38,61 +38,61 @@ public class CurrentDataDTO {
     public @Nullable String firmwareVersion;
 
     @SerializedName("CurrentFlowrate_l_h")
-    public int currentFlowrate;
+    public double currentFlowrate;
 
     @SerializedName("BlendedWaterSinceSetup_l")
-    public int blendedWaterSinceSetup;
+    public double blendedWaterSinceSetup;
 
     @SerializedName("WaterSinceSetup_l")
-    public int waterSinceSetup;
+    public double waterSinceSetup;
 
     @SerializedName("WaterTreatedCurrentDay_l")
-    public int waterTreatedCurrentDay;
+    public double waterTreatedCurrentDay;
 
     @SerializedName("WaterTreatedCurrentMonth_l")
-    public int waterTreatedCurrentMonth;
+    public double waterTreatedCurrentMonth;
 
     @SerializedName("WaterTreatedCurrentYear_l")
-    public int waterTreatedCurrentYear;
+    public double waterTreatedCurrentYear;
 
     @SerializedName("HardnessIN_dH")
-    public int hardnessInDH;
+    public double hardnessInDH;
 
     @SerializedName("HardnessIN_fH")
-    public int hardnessInFH;
+    public double hardnessInFH;
 
     @SerializedName("HardnessIN_mmol_l")
-    public int hardnessInMmol;
+    public double hardnessInMmol;
 
     @SerializedName("HardnessIN_CaCO3")
-    public int hardnessInCaCO3;
+    public double hardnessInCaCO3;
 
     @SerializedName("HardnessOUT_dH")
-    public int hardnessOutDH;
+    public double hardnessOutDH;
 
     @SerializedName("HardnessOUT_fH")
-    public int hardnessOutFH;
+    public double hardnessOutFH;
 
     @SerializedName("HardnessOUT_mmol_l")
-    public int hardnessOutMmol;
+    public double hardnessOutMmol;
 
     @SerializedName("HardnessOUT_CaCO3")
-    public int hardnessOutCaCO3;
+    public double hardnessOutCaCO3;
 
     @SerializedName("CapacityColumn1_ml_dH")
-    public int capacityColumn1;
+    public double capacityColumn1;
 
     @SerializedName("CapacityColumn2_ml_dH")
-    public int capacityColumn2;
+    public double capacityColumn2;
 
     @SerializedName("RegenerativLevel")
-    public int regenerativLevel;
+    public double regenerativLevel;
 
     @SerializedName("RegenerativRemainingDays")
-    public int regenerativRemainingDays;
+    public double regenerativRemainingDays;
 
     @SerializedName("RegenerativSinceSetup_g")
-    public int regenerativSinceSetup;
+    public double regenerativSinceSetup;
 
     @SerializedName("RegenerationCounterColumn1")
     public int regenerationCountColumn1;
@@ -119,5 +119,5 @@ public class CurrentDataDTO {
     public int holidayModeStartTime;
 
     @SerializedName("DosingSinceSetup_ml")
-    public int dosingSinceSetup;
+    public double dosingSinceSetup;
 }
