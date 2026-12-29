@@ -28,3 +28,7 @@ Thumbs.db
 # Build
 *.jar
 *.class
+
+# Tests
+test-instance/work/
+node_modules/

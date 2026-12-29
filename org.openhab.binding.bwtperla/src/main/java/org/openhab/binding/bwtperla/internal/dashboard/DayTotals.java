@@ -57,6 +57,7 @@ class DayTotals {
         this.storage = storage;
         this.history = history;
         this.zone = zone;
+        boolean damaged = false;
         for (String key : List.copyOf(storage.getKeys())) {
             if (PROGRESS.equals(key)) {
                 Progress known = read(storage.get(key), new TypeToken<Progress>() {
@@ -66,11 +67,14 @@ class DayTotals {
                 Map<String, WaterBook.Day> month = read(storage.get(key), new TypeToken<Map<String, WaterBook.Day>>() {
                 });
                 if (month == null) {
-                    progress = new Progress(); // damaged, so calculate again
+                    damaged = true;
                 } else {
                     month.forEach((date, day) -> days.put(LocalDate.parse(date), day));
                 }
             }
+        }
+        if (damaged) {
+            progress = new Progress(); // calculate again
         }
     }
 

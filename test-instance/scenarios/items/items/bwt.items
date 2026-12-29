@@ -1,0 +1,5 @@
+// one with its own unit, the others with the default unit of openHAB
+Number:Volume Water_Total "Water" { channel="bwtperla:device:home:current-data#blended-water-since-setup", unit="l" }
+Number:Volume Water_Soft  "Soft"  { channel="bwtperla:device:home:current-data#water-since-setup" }
+Number:Mass   Salt_Total  "Salt"  { channel="bwtperla:device:home:current-data#regenerativ-since-setup" }
+Number        Regenerations "Regenerations" { channel="bwtperla:device:home:current-data#regeneration-count-since-setup" }

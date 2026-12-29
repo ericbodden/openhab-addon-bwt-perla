@@ -1,6 +1,7 @@
 name: CI
 on:
   push:
+    branches-ignore: [ci-report]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -14,12 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: maven
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --test web-test/*.mjs
       - name: Build
         working-directory: org.openhab.binding.bwtperla
         run: |
@@ -33,3 +38,41 @@ jobs:
           name: bwtperla-jar
           path: org.openhab.binding.bwtperla/target/*.jar
           if-no-files-found: error
+
+  openhab:
+    name: openHAB (${{ matrix.suite }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [items, bare, login]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: bwtperla-jar
+          path: org.openhab.binding.bwtperla/target
+      - name: Install browser
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Test
+        run: |
+          test-instance/ci.sh ${{ matrix.suite }} > test.log 2>&1 && ok=1 || ok=0
+          cat test.log
+          tail -30 test.log | cut -c1-400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed "s/^/::$([ $ok = 1 ] && echo notice || echo error) title=${{ matrix.suite }}::/"
+          echo; [ $ok = 1 ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.suite }}
+          path: test-instance/work/report
+          if-no-files-found: ignore
+          retention-days: 14

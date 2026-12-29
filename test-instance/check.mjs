@@ -1,0 +1,58 @@
+// REST answers of a real openHAB. node check.mjs items|bare|locked <base> [truth.json]
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const [mode, base, truthFile] = process.argv.slice(2), rest = `${base}/rest/waterdashboard`;
+const texts = [], pause = (s) => new Promise((r) => { setTimeout(r, s * 1000); });
+const get = async (path) => { const r = await fetch(`${rest}/${path}`), text = await r.text(); texts.push(text); assert.equal(r.status, 200, `${path}: ${text}`); return JSON.parse(text); };
+const until = async (what, seconds, test) => {
+    let last;
+    for (let i = 0; i < seconds; i++) { try { last = await test(); if (last) return last; } catch (e) { last = e.message; } await pause(1); }
+    throw new Error(`Timeout: ${what}: ${JSON.stringify(last)}`);
+};
+const control = (q) => fetch(`http://localhost:9090/control?${q}`);
+
+if (mode === "locked") {
+    for (const p of ["info", "live", "days", "day"]) assert.equal((await fetch(`${rest}/${p}`)).status, 401, p);
+    assert.equal((await fetch(`${base}/waterdashboard/index.html`)).status, 200);
+} else {
+    const live = await until("live values", 90, async () => { const w = await get("live"); return w.flow === 420 && w; });
+    assert.deepEqual([live.device, live.online, live.hardnessIn, live.hardnessOut, live.saltLevel, live.saltLow], ["bwtperla:device:home", true, 18, 6, 64, false]);
+    assert.ok(live.softShare > 0.6 && live.softShare < 0.9);
+    const later = await until("fresh values while the page is open", 25, async () => { const w = await get("live"); return w.updated > live.updated && w; });
+    assert.ok(later.updated - live.updated < 20000, `${later.updated - live.updated} ms`);
+    if (mode === "items") {
+        const truth = JSON.parse(readFileSync(truthFile)), dates = Object.keys(truth), closed = dates.slice(0, -1);
+        const answer = await until("history", 200, async () => { const a = await get("days"); return a.history && !a.reading && closed.every((d) => a.days[d] && !a.days[d].estimated) && a; });
+        let worst = 0;
+        closed.forEach((d) => {
+            const v = answer.days[d], [water, soft, salt, regenerations] = truth[d];
+            worst = Math.max(worst, Math.abs(v.water - water));
+            assert.ok(Math.abs(v.water - water) < 15 && Math.abs(v.soft - soft) < 11, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
+            assert.ok(Math.abs(v.salt - salt) < 5 && Math.abs(v.regenerations - regenerations) < 0.1, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
+        });
+        const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);
+        assert.ok(Math.abs(share - 1) < 0.002, `total ${share}`);
+        for (const d of [closed.at(-1), closed.at(-30)]) {
+            const day = await get(`day?date=${d}`), sum = day.water.reduce((a, b) => a + b, 0);
+            assert.equal(day.water.length, 48);
+            assert.ok(Math.abs(sum - truth[d][0]) < 15, `${d}: ${sum}`);
+        }
+        console.log(`${closed.length} days, at most ${worst.toFixed(1)} litres off, total ${(100 * share).toFixed(3)} %`);
+    } else {
+        const answer = await until("tables of the device", 60, async () => { const a = await get("days"); return Object.keys(a.months).length + Object.keys(a.days).length > 0 && a; });
+        assert.equal(answer.history, false);
+        assert.ok(Object.values(answer.days).every((d) => d.estimated));
+        assert.equal((await get("day")).water, null);
+    }
+    await control(`set=${encodeURIComponent(JSON.stringify({ RegenerativRemainingDays: 5, HolidayModeStartTime: 1, ShowError: 1, ActiveErrorIDs: "12", BlendedWaterSinceSetup_l: 200000.5 }))}`);
+    await until("changed values, with a decimal", 60, async () => { const w = await get("live"); return w.saltLow && w.holiday === 1 && w.errors === "12"; });
+    await control("online=0");
+    await until("offline", 60, async () => !(await get("live")).online);
+    await control("online=1&set={}");
+    await until("online again", 60, async () => (await get("live")).online);
+    assert.equal((await fetch(`${rest}/day?date=nonsense`)).status, 400);
+    assert.equal((await fetch(`${rest}/live?device=nobody`)).status, 404);
+    await get("info");
+    texts.forEach((t) => assert.doesNotMatch(t, /secret-code|host\.docker|9090/, "address or login code in an answer"));
+}
+console.log(`${mode}: ok`);

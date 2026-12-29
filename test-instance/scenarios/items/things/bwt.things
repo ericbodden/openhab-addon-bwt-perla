@@ -1,0 +1,1 @@
+Thing bwtperla:device:home "Test softener" [ hostname="host.docker.internal", port=9090, password="secret-code", currentDataPollingInterval=30 ]
