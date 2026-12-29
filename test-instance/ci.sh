@@ -25,6 +25,7 @@ printf 'package = minimal\nremote = false\n' > "$WORK/conf/services/addons.cfg"
 printf 'Strategies {\n    everyMinute : "0 * * * * ?"\n}\nItems {\n    * : strategy = everyMinute\n}\n' > "$WORK/conf/persistence/rrd4j.persist"
 cp ../org.openhab.binding.bwtperla/target/org.openhab.binding.bwtperla-*.jar "$WORK/addons/"
 curl -sSfL "https://openhab.jfrog.io/artifactory/libs-release/org/openhab/addons/bundles/org.openhab.persistence.rrd4j/5.3.0/$RRD" -o "$WORK/addons/$RRD"
+docker pull -q "$IMAGE" >/dev/null
 docker run --rm --entrypoint sh -v "$WORK/userdata:/target" "$IMAGE" -c "cp -r /openhab/dist/userdata/. /target/ && chmod -R a+rwX /target"
 if [ "$MODE" = items ]; then
     java -cp "$WORK/addons/$RRD" MakeHistory.java "$WORK/history" 100 Europe/Berlin

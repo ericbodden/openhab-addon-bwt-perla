@@ -34,6 +34,8 @@ class DayTotals {
     private static final int EMPTY_MONTHS = 4;
     /** Where values are missing, look further away for the next one */
     private static final int[] FURTHER = { 1, 8, 38, 98 };
+    /** So many days are calculated one by one, as rrd4j only gives values of every minute if asked for a short time */
+    private static final int EXACT_DAYS = 5;
     private static final Gson GSON = new Gson();
 
     static final class Progress {
@@ -128,7 +130,7 @@ class DayTotals {
                 if (!from.isBefore(to)) {
                     break;
                 }
-                Calculated calculated = calculate(from, to);
+                Calculated calculated = calculate(from, to, today.minusDays(EXACT_DAYS));
                 // a day is closed when there is a value after it
                 calculated.days().keySet().removeIf(d -> start(d.plusDays(1)) > calculated.last());
                 empty = calculated.days().isEmpty() ? empty + 1 : 0;
@@ -175,6 +177,23 @@ class DayTotals {
     /** A single day with its half hours, null if nothing is known */
     WaterBook.@Nullable Day day(LocalDate date) {
         return calculate(date, date.plusDays(1)).days().get(date);
+    }
+
+    private Calculated calculate(LocalDate from, LocalDate to, LocalDate exact) {
+        LocalDate single = exact.isBefore(from) ? from : exact.isAfter(to) ? to : exact;
+        TreeMap<LocalDate, WaterBook.Day> result = new TreeMap<>();
+        long last = 0;
+        if (from.isBefore(single)) {
+            Calculated part = calculate(from, single);
+            result.putAll(part.days());
+            last = part.last();
+        }
+        for (LocalDate date = single; date.isBefore(to); date = date.plusDays(1)) {
+            Calculated part = calculate(date, date.plusDays(1));
+            result.putAll(part.days());
+            last = Math.max(last, part.last());
+        }
+        return new Calculated(result, last);
     }
 
     /** @param to the first day that does not belong to it any more */

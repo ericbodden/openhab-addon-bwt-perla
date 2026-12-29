@@ -2,6 +2,8 @@
 
 An OpenHAB 5.x binding for **BWT Perla** and **Rondomat Duo** water softeners. It communicates with the device's local REST API to expose real-time status, water consumption statistics, and device diagnostics as OpenHAB channels.
 
+It also brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, from a single day up to all years. See [Water Dashboard](#water-dashboard).
+
 ## Supported Devices
 
 - BWT Perla (all variants including Perla Hybrid)
@@ -11,7 +13,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 
 ## Prerequisites
 
-- **OpenHAB 5.1.0** or later
+- **OpenHAB 5.3.0** or later. For 5.1 and 5.2 use version 1.0.x, which has the same channels but no dashboard
 - **Java 21** runtime
 - The BWT device must be on the **same local network** as OpenHAB
 - The local API must be enabled on the device:
@@ -23,7 +25,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 1. Download the latest JAR from [Releases](../../releases)
 2. Copy the JAR to your OpenHAB `addons/` folder:
    ```
-   cp org.openhab.binding.bwtperla-1.0.2.jar /path/to/openhab/addons/
+   cp org.openhab.binding.bwtperla-2.0.0.jar /path/to/openhab/addons/
    ```
 3. The binding will be loaded automatically (or restart OpenHAB)
 
@@ -34,7 +36,7 @@ cd org.openhab.binding.bwtperla
 mvn clean package
 ```
 
-The JAR is produced in `target/org.openhab.binding.bwtperla-1.0.2.jar`.
+The JAR is produced in `target/org.openhab.binding.bwtperla-2.0.0.jar`.
 
 ## Configuration
 
@@ -62,6 +64,61 @@ See [examples/bwtperla.things](examples/bwtperla.things) for a complete example.
 ```
 Thing bwtperla:device:mysoftener "Water Softener" [ hostname="192.168.1.100", password="your-login-code" ]
 ```
+
+## Water Dashboard
+
+Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `/waterdashboard/index.html`. It is available in English and German, follows the light or dark mode of openHAB, and works on phones, tablets and computers.
+
+- **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
+- **History:** water per half hour, day, month and year, softened and mixed in; salt, salt per m³ and regenerations.
+- **Hints:** running water, low salt, problems reported by the device, holiday mode.
+- **Costs**, if you enter prices, and **notifications**, if you switch them on.
+
+### History
+
+The history needs four items and a persistence service that can be queried for a period, such as rrd4j, InfluxDB or JDBC. MapDB only keeps the latest value and is not sufficient. Values stored before the installation are used, too.
+
+| Channel | Needed for |
+|---|---|
+| `current-data#blended-water-since-setup` | all water; without it there is no history |
+| `current-data#water-since-setup` | softened and mixed-in part |
+| `current-data#regenerativ-since-setup` | salt |
+| `current-data#regeneration-count-since-setup` | regenerations |
+
+```java
+Number:Volume Water_Total   "Water"         { channel="bwtperla:device:mysoftener:current-data#blended-water-since-setup", unit="l" }
+Number:Volume Water_Soft    "Softened"      { channel="bwtperla:device:mysoftener:current-data#water-since-setup", unit="l" }
+Number:Mass   Salt_Total    "Salt"          { channel="bwtperla:device:mysoftener:current-data#regenerativ-since-setup", unit="g" }
+Number        Regenerations "Regenerations" { channel="bwtperla:device:mysoftener:current-data#regeneration-count-since-setup" }
+```
+
+If your items already have a history, do not change their unit.
+
+The add-on does not store the counters a second time. It only keeps the totals of closed days, a few numbers per day, so that a year does not have to be read again each time. Without items the page shows what the device remembers itself: the days of this month and the months of this year, marked with "≈".
+
+### Settings
+
+_Settings → Add-on Settings → BWT Perla Binding_, or `services/bwtperla.cfg` with lines like `binding.bwtperla:waterPrice=2.10`.
+
+| Setting | Name | Default |
+|---|---|---|
+| Price of water, wastewater per m³ | `waterPrice`, `wastewaterPrice` | none |
+| Price of salt per kg | `saltPrice` | none |
+| Currency | `currency` | EUR |
+| Hint if water has been running for hours | `continuousHours` | 2 |
+| Hint if the salt lasts for days | `saltDays` | 14 |
+| Send the hints as notifications | `notification` | off |
+| Recipients, empty for everybody | `notificationRecipients` | everybody |
+
+Notifications need the _openHAB Cloud Connector_ and the openHAB app.
+
+### Good to know
+
+- Only water that runs through the device is counted. A garden tap in front of it is missing, in the costs as well.
+- The hint about running water is no protection against leaks. It appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
+- "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.
+- The page needs a login if openHAB does. It never shows the address or the login code of the device.
+- Parameters of the address: `view=live|history`, `period=day|week|month|year|total`, `date=YYYY-MM-DD`, `aspect=water|salt`, `theme=light|dark`, `lang=de|en`, `device=<UID of the thing>` if you have several, `demo=1` for sample data.
 
 ## Channels
 

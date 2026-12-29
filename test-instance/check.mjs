@@ -23,26 +23,30 @@ if (mode === "locked") {
     if (mode === "items") {
         const truth = JSON.parse(readFileSync(truthFile)), dates = Object.keys(truth), closed = dates.slice(0, -1);
         const answer = await until("history", 200, async () => { const a = await get("days"); return a.history && !a.reading && closed.every((d) => a.days[d] && !a.days[d].estimated) && a; });
-        let worst = 0;
+        let worst = 0, sum = 0;
         closed.forEach((d) => {
             const v = answer.days[d], [water, soft, salt, regenerations] = truth[d];
-            worst = Math.max(worst, Math.abs(v.water - water));
-            assert.ok(Math.abs(v.water - water) < 15 && Math.abs(v.soft - soft) < 11, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
+            // rrd4j keeps averages of 15 minutes for older days, so water used around midnight may count for the other day
+            const off = Math.abs(v.water - water), allowed = closed.indexOf(d) >= closed.length - 5 ? 8 : 50;
+            worst = Math.max(worst, off);
+            sum += off;
+            assert.ok(off < allowed && Math.abs(v.soft - soft) < allowed, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
             assert.ok(Math.abs(v.salt - salt) < 5 && Math.abs(v.regenerations - regenerations) < 0.1, `${d}: ${JSON.stringify(v)} instead of ${truth[d]}`);
         });
+        assert.ok(sum / closed.length < 5, `${sum / closed.length} litres off on average`);
         const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);
         assert.ok(Math.abs(share - 1) < 0.002, `total ${share}`);
         for (const d of [closed.at(-1), closed.at(-30)]) {
             const day = await get(`day?date=${d}`), sum = day.water.reduce((a, b) => a + b, 0);
             assert.equal(day.water.length, 48);
-            assert.ok(Math.abs(sum - truth[d][0]) < 15, `${d}: ${sum}`);
+            assert.ok(Math.abs(sum - truth[d][0]) < 50, `${d}: ${sum}`);
         }
-        console.log(`${closed.length} days, at most ${worst.toFixed(1)} litres off, total ${(100 * share).toFixed(3)} %`);
+        console.log(`${closed.length} days, ${(sum / closed.length).toFixed(1)} litres off on average, at most ${worst.toFixed(1)}, total ${(100 * share).toFixed(3)} %`);
     } else {
         const answer = await until("tables of the device", 60, async () => { const a = await get("days"); return Object.keys(a.months).length + Object.keys(a.days).length > 0 && a; });
         assert.equal(answer.history, false);
         assert.ok(Object.values(answer.days).every((d) => d.estimated));
-        assert.equal((await get("day")).water, null);
+        assert.equal((await get("day")).water ?? null, null);
     }
     await control(`set=${encodeURIComponent(JSON.stringify({ RegenerativRemainingDays: 5, HolidayModeStartTime: 1, ShowError: 1, ActiveErrorIDs: "12", BlendedWaterSinceSetup_l: 200000.5 }))}`);
     await until("changed values, with a decimal", 60, async () => { const w = await get("live"); return w.saltLow && w.holiday === 1 && w.errors === "12"; });

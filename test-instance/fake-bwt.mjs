@@ -17,9 +17,9 @@ const answers = {
             LastRegenerationColumn1: "2026-12-28 04:04:22", LastRegenerationColumn2: "1970-01-01 00:59:59", LastServiceCustomer: "2026-09-13 17:42:36", LastServiceTechnican: "2020-03-05 10:00:00",
             HolidayModeStartTime: 0, DosingSinceSetup_ml: 0, ...extra };
     },
-    GetDailyData: () => table("Day", 31, (i) => (i + 1 < new Date().getDate() ? 200 + 10 * (i % 5) : 0)),
-    GetMonthlyData: () => table("Month", 12, (i) => (i < new Date().getMonth() ? 7000 + 100 * i : 0)),
-    GetYearlyData: () => ({ Year2026_l: 60000 })
+    GetDailyData: () => Object.fromEntries(Array.from({ length: 48 }, (_, i) => { const h = two(Math.floor(i / 2)); return [i % 2 ? `${h}30_${h}59_l` : `${h}00_${h}29_l`, 5]; })),
+    GetMonthlyData: () => table("Day", 31, (i) => (i + 1 < new Date().getDate() ? 200 + 10 * (i % 5) : 0)),
+    GetYearlyData: () => table("Month", 12, (i) => (i < new Date().getMonth() ? 7000 + 100 * i : 0))
 };
 createServer((q, r) => {
     const url = new URL(q.url, "http://x"), name = url.pathname.replace("/api/", "");
