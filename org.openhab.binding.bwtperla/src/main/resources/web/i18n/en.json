@@ -21,7 +21,7 @@
   "settings": "Settings of the add-on",
   "litresPerHour": "litres per hour",
   "supply": "Supply",
-  "atTap": "At the tap",
+  "atTap": "Tap",
   "flowNow": "Flowing now",
   "saltAt": "Salt {v} %",
   "flowing": "{v} litres per hour are flowing right now.",

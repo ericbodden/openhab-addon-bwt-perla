@@ -17,14 +17,14 @@ const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
 <path class="floor" d="M0,172H84M300,172H360"/>
 ${Object.values(LINES).map((l) => `<path class="line" d="${l.d}"/>`).join("")}
 ${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" d="${l.d}"/>`).join("")}
-<rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
+<path class="brine" d="M202,234H164"/><rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
 <g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}</g>
 <rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/>
 <path class="stream" d="M243,126V144"/><path class="tap" d="M262,118H249Q243,118 243,123"/>
 <path class="basin" d="M218,146H266Q264,166 250,166H234Q220,166 218,146Z"/>
 <text class="n" x="104" y="118" data-w="label"></text><text class="w big" x="104" y="145" data-w="flow"></text><text class="k" x="104" y="162">${t("litresPerHour")}</text>
 <text class="n" x="4" y="214">${t("supply")}</text><text class="w" x="4" y="240" data-w="in"></text>
-<text class="n" x="306" y="214">${t("atTap")}</text><text class="w" x="306" y="240" data-w="out"></text>
+<text class="n" x="306" y="214" data-w="tap"></text><text class="w" x="306" y="240" data-w="out"></text>
 <text class="k" x="221" y="198" text-anchor="middle" data-w="salt"></text></svg>`;
 
 /** Pulses of a line: more water = more and faster pulses. With a new speed go on where the first pulse is right now. */
@@ -50,6 +50,7 @@ export const drawHouse = (el, w) => {
     const flow = w.online === false ? 0 : w.flow || 0, share = known(w.softShare) ? w.softShare : 1;
     const set = (name, text, room) => { const n = f(`[data-w="${name}"]`); n.textContent = text; fit(n, room); };
     set("label", t("flowNow"), 104);
+    set("tap", t("atTap"), 52);
     set("flow", known(w.flow) && w.online !== false ? num(flow, 0) : "–", 104);
     set("in", known(w.hardnessIn) ? `${num(w.hardnessIn, 0)} °dH` : "–", 74);
     set("out", known(w.hardnessOut) ? `${num(w.hardnessOut, 0)} °dH` : "–", 52);
