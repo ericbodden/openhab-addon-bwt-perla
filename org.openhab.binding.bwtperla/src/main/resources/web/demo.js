@@ -20,7 +20,7 @@ export const demo = async (name, query) => {
     if (name === "days") {
         const days = {};
         for (let d = addDays(today(), -500); d <= today(); d = addDays(d, 1)) days[d] = day(d).values;
-        return { ...about(), today: today(), days, months: {}, importing: false };
+        return { ...about(), today: today(), days, months: {}, reading: false };
     }
     const now = Date.now(), all = new URLSearchParams(location.search).get("alerts") === "1", values = day(today()).values;
     return {

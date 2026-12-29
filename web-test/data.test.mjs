@@ -33,6 +33,11 @@ test("half hours are split into softened and mixed in, softened is never more th
     assert.equal(slots({ water: null }), null);
 });
 
+test("if only the whole water is known, nothing is called softened", () => {
+    const s = sum([read({ water: 100, soft: null, salt: null })]);
+    assert.deepEqual([s.water, s.mixed, s.whole, s.partial], [100, 0, 1, true]);
+});
+
 test("costs need a price", () => {
     const v = { ...sum([]), water: 2000, salt: 1.5 };
     assert.equal(costs(v, { water: 0, salt: 0, currency: "EUR" }), null);

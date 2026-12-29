@@ -4,17 +4,19 @@ import { addDays, startOf } from "./kit/periods.js";
 const two = (n) => String(n).padStart(2, "0");
 const daysIn = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 
-/** A day or month of the answer. salt: null if it is not known */
+const known = (v) => v !== undefined && v !== null;
+
+/** A day or month of the answer. salt: null if it is not known; whole: 1 if the softened part is not known */
 export const read = (v, days = 1) => (v ? {
-    water: v.water, soft: Math.min(v.soft, v.water), mixed: Math.max(0, v.water - v.soft), days, estimated: Boolean(v.estimated),
-    salt: v.salt === undefined || v.salt === null ? null : v.salt / 1000, regenerations: v.regenerations ?? null
+    water: v.water, soft: Math.min(v.soft ?? v.water, v.water), mixed: Math.max(0, v.water - (v.soft ?? v.water)), whole: known(v.soft) ? 0 : 1, days, estimated: Boolean(v.estimated),
+    salt: known(v.salt) ? v.salt / 1000 : null, regenerations: v.regenerations ?? null
 } : null);
 
 /** saltWater: water of the days whose salt is known, for the salt per cubic metre; partial: salt is missing for some days */
 export const sum = (list) => {
-    const s = { water: 0, soft: 0, mixed: 0, salt: 0, regenerations: 0, saltWater: 0, days: 0, estimated: false, partial: false };
+    const s = { water: 0, soft: 0, mixed: 0, salt: 0, regenerations: 0, saltWater: 0, days: 0, whole: 0, estimated: false, partial: false };
     list.filter(Boolean).forEach((v) => {
-        ["water", "soft", "mixed", "days"].forEach((k) => { s[k] += v[k]; });
+        ["water", "soft", "mixed", "days", "whole"].forEach((k) => { s[k] += v[k]; });
         s.estimated ||= v.estimated;
         if (v.salt === null) s.partial = true;
         else { s.salt += v.salt; s.regenerations += v.regenerations || 0; s.saltWater += v.water; }

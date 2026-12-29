@@ -2,46 +2,51 @@ package org.openhab.binding.bwtperla.internal.dashboard;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.TreeMap;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
 /**
- * Consumption per day, and per half hour for the last two years.
+ * Turns the rises of the counters into consumption per day and half hour.
  */
 @NonNullByDefault
 final class WaterBook {
     static final int SLOTS = 48;
-    static final int DAYS_WITH_SLOTS = 730;
     private static final long MINUTE = 60_000;
     private static final long SLOT = 30 * MINUTE;
     /** Over a longer time without values it is not known when the water was used */
-    private static final long GAP = 90 * MINUTE;
+    private static final long GAP = 150 * MINUTE;
     /** Beyond midnight a longer time makes the values of both days an estimate */
     private static final long GAP_AT_MIDNIGHT = 180 * MINUTE;
 
-    /** Water in litres, salt in grams */
+    /** Water in litres, salt in grams; null if the counter is not known */
     static final class Day {
-        double water;
-        double soft;
-        double salt;
-        double regenerations;
+        @Nullable
+        Double water;
+        @Nullable
+        Double soft;
+        @Nullable
+        Double salt;
+        @Nullable
+        Double regenerations;
         boolean estimated;
-        double @Nullable [] waterSlots;
-        double @Nullable [] softSlots;
+        /** Only for the answer to a request, never stored */
+        transient double @Nullable [] waterSlots;
+        transient double @Nullable [] softSlots;
+
+        private static Double plus(@Nullable Double sum, double amount) {
+            return (sum == null ? 0 : sum) + amount;
+        }
 
         private void add(Kind kind, double amount) {
             switch (kind) {
-                case WATER -> water += amount;
-                case SOFT -> soft += amount;
-                case SALT -> salt += amount;
-                case REGENERATIONS -> regenerations += amount;
+                case WATER -> water = plus(water, amount);
+                case SOFT -> soft = plus(soft, amount);
+                case SALT -> salt = plus(salt, amount);
+                case REGENERATIONS -> regenerations = plus(regenerations, amount);
             }
         }
 
@@ -60,7 +65,6 @@ final class WaterBook {
     }
 
     final TreeMap<LocalDate, Day> days = new TreeMap<>();
-    private final Set<YearMonth> changed = new HashSet<>();
     private final ZoneId zone;
 
     WaterBook(ZoneId zone) {
@@ -81,8 +85,7 @@ final class WaterBook {
             long ofDay = local.toLocalTime().toNanoOfDay() / 1_000_000;
             long next = Math.min(rise.to(), t + SLOT - ofDay % SLOT);
             double part = rise.amount() * (next - t) / span;
-            LocalDate date = local.toLocalDate();
-            Day day = day(date);
+            Day day = day(local.toLocalDate());
             day.add(kind, part);
             day.estimated |= estimated;
             if (curve) {
@@ -93,7 +96,6 @@ final class WaterBook {
     }
 
     private Day day(LocalDate date) {
-        changed.add(YearMonth.from(date));
         Day day = days.get(date);
         if (day == null) {
             day = new Day();
@@ -104,23 +106,5 @@ final class WaterBook {
 
     private LocalDate dateOf(long time) {
         return Instant.ofEpochMilli(time).atZone(zone).toLocalDate();
-    }
-
-    /** Forgets the half hours of very old days, so that the storage does not grow forever */
-    void forgetOldSlots(LocalDate today) {
-        days.headMap(today.minusDays(DAYS_WITH_SLOTS)).forEach((date, day) -> {
-            if (day.waterSlots != null || day.softSlots != null) {
-                day.waterSlots = null;
-                day.softSlots = null;
-                changed.add(YearMonth.from(date));
-            }
-        });
-    }
-
-    /** Months changed since the last call */
-    Set<YearMonth> takeChanged() {
-        Set<YearMonth> result = Set.copyOf(changed);
-        changed.clear();
-        return result;
     }
 }

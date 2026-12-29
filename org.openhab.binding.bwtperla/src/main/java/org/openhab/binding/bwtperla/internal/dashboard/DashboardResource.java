@@ -73,8 +73,12 @@ public class DashboardResource implements RESTResource {
             entry.put("label", e.getValue().label());
             entry.put("online", device.online);
             entry.put("firmware", data == null ? null : data.firmwareVersion);
-            entry.put("recordingSince", device.begin(Kind.WATER));
-            entry.put("importing", water.isImporting(e.getKey()));
+            Map<String, @Nullable Object> sources = new LinkedHashMap<>();
+            for (Kind kind : Kind.values()) {
+                sources.put(kind.channel, device.history.source(kind));
+            }
+            entry.put("history", sources);
+            entry.put("reading", device.totals.isReading());
             return entry;
         }).toList());
         return Response.ok(info).build();
@@ -90,10 +94,10 @@ public class DashboardResource implements RESTResource {
             Settings settings = water.settings();
             synchronized (device) {
                 CurrentDataDTO data = device.current;
-                LocalDate today = device.date(System.currentTimeMillis());
+                LocalDate today = water.currentDate();
                 result.put("online", device.online);
                 result.put("updated", device.updated);
-                result.put("today", device.day(today).get("values"));
+                result.put("today", device.valuesOfToday(today));
                 result.put("usual", device.usual(today));
                 if (data == null) {
                     return;
@@ -125,13 +129,14 @@ public class DashboardResource implements RESTResource {
     public Response day(@QueryParam("device") @Nullable String id, @QueryParam("date") @Nullable String date) {
         LocalDate day;
         try {
-            day = date == null ? LocalDate.now(water.zone()) : LocalDate.parse(date);
+            day = date == null ? water.currentDate() : LocalDate.parse(date);
         } catch (DateTimeParseException e) {
             return Response.status(Status.BAD_REQUEST).entity(Map.of("error", "date must be YYYY-MM-DD")).build();
         }
         return answer(id, (connected, result) -> {
             result.put("date", day.toString());
-            result.putAll(connected.device().day(day));
+            result.putAll(connected.device().day(day, water.currentDate()));
+            result.put("history", connected.device().history.source(Kind.WATER) != null);
         });
     }
 
@@ -142,10 +147,12 @@ public class DashboardResource implements RESTResource {
     public Response days(@QueryParam("device") @Nullable String id) {
         return answer(id, (connected, result) -> {
             Device device = connected.device();
-            result.put("today", LocalDate.now(water.zone()).toString());
-            result.put("importing", water.isImporting(id == null ? water.devices().keySet().iterator().next() : id));
-            result.put("days", device.days());
-            result.put("months", device.months());
+            LocalDate today = water.currentDate();
+            result.put("today", today.toString());
+            result.put("reading", device.totals.isReading());
+            result.put("history", device.history.source(Kind.WATER) != null);
+            result.put("days", device.days(today));
+            result.put("months", device.months(today));
             CurrentDataDTO data = device.current;
             if (data != null) {
                 Map<String, Object> total = new LinkedHashMap<>();
@@ -168,6 +175,7 @@ public class DashboardResource implements RESTResource {
         result.put("configured", connected != null);
         if (wanted != null && connected != null) {
             water.refresh(wanted);
+            result.put("device", wanted);
             Settings s = water.settings();
             result.put("prices", Map.of("water", s.waterPrice() + s.wastewaterPrice(), "salt", s.saltPrice(), "currency", s.currency()));
             fill.accept(connected, result);

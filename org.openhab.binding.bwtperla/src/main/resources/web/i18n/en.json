@@ -53,9 +53,9 @@
   "saltIn": "Salt in kg",
   "tapBar": "Tap a bar for its values",
   "between": "{from} to {to}",
-  "since": "Recorded since {date}",
+  "since": "History since {date}",
   "estimated": "≈ estimated",
-  "incomplete": "partly not recorded",
+  "incomplete": "partly unknown",
   "today": "Today",
   "yesterday": "Yesterday",
   "thisWeek": "This week",
@@ -63,9 +63,9 @@
   "yearSoFar": "So far this year",
   "wholeYear": "Whole year",
   "allYears": "All years",
-  "noDay": "Nothing was recorded on this day.",
+  "noDay": "There are no values for this day.",
   "noCurve": "Only the total of this day is known.",
-  "noPeriod": "Nothing was recorded in this period.",
+  "noPeriod": "There are no values for this period.",
   "importing": "Older values are still being read.",
   "noDevice": "No water softener has been set up yet.",
   "addDevice": "Set it up",
@@ -87,5 +87,7 @@
   "alert.holiday": "Holiday mode is active",
   "alert.holiday.text": "Remember to switch it off when you are back.",
   "alert.holidayFrom": "Holiday mode from {from}",
-  "alert.holidayFrom.text": "It is scheduled on the device."
+  "alert.holidayFrom.text": "It is scheduled on the device.",
+  "noHistory": "Without a history the page only knows what the device remembers itself. Link an item to the channel “Blended Water Since Setup” and store it, for example with rrd4j.",
+  "openDevice": "Open the device"
 }

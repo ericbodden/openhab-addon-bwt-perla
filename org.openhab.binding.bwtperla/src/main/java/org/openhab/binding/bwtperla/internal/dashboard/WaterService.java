@@ -1,20 +1,20 @@
 package org.openhab.binding.bwtperla.internal.dashboard;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.bwtperla.internal.api.dto.CurrentDataDTO;
-import org.openhab.binding.bwtperla.internal.dashboard.Device.Sample;
 import org.openhab.binding.bwtperla.internal.handler.DeviceListener;
 import org.openhab.binding.bwtperla.internal.kit.CloudConnector;
 import org.openhab.binding.bwtperla.internal.kit.Startup;
@@ -40,7 +40,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Records all devices, imports what was stored before, and sends notifications if the user wants them.
+ * Knows all devices, keeps the totals of their days up to date and sends notifications if the user wants them.
  */
 @Component(service = { WaterService.class, DeviceListener.class }, configurationPid = "binding.bwtperla")
 @NonNullByDefault
@@ -55,13 +55,17 @@ public class WaterService implements DeviceListener {
 
     private final Logger logger = LoggerFactory.getLogger(WaterService.class);
     private final Map<String, Connected> devices = new ConcurrentSkipListMap<>();
-    private final Set<String> importing = ConcurrentHashMap.newKeySet();
     private final Map<String, Long> asked = new ConcurrentHashMap<>();
-    private final ExecutorService pool = ThreadPoolManager.getPool("bwtperla-dashboard");
+    private final ScheduledExecutorService scheduler = ThreadPoolManager
+            .getScheduledPool(ThreadPoolManager.THREAD_POOL_NAME_COMMON);
+    private final ScheduledFuture<?> job;
     private final BundleContext context;
     private final StorageService storage;
     private final TimeZoneProvider timeZone;
-    private final HistoryImport history;
+    private final ItemRegistry items;
+    private final ItemChannelLinkRegistry links;
+    private final PersistenceServiceRegistry persistence;
+    private final PersistenceServiceConfigurationRegistry persistenceConfig;
     private final Startup startup;
     private final LocaleProvider locale;
     private final TranslationProvider translation;
@@ -80,8 +84,12 @@ public class WaterService implements DeviceListener {
         this.locale = locale;
         this.translation = translation;
         startup = new Startup(startLevel);
-        history = new HistoryImport(items, links, persistence, persistenceConfig, timeZone.getTimeZone());
+        this.items = items;
+        this.links = links;
+        this.persistence = persistence;
+        this.persistenceConfig = persistenceConfig;
         settings = Settings.of(config);
+        job = scheduler.scheduleWithFixedDelay(this::run, 20, 60, TimeUnit.SECONDS);
     }
 
     @Modified
@@ -91,7 +99,7 @@ public class WaterService implements DeviceListener {
 
     @Deactivate
     protected void deactivate() {
-        devices.values().forEach(c -> c.device().save(System.currentTimeMillis()));
+        job.cancel(true);
     }
 
     Settings settings() {
@@ -106,8 +114,25 @@ public class WaterService implements DeviceListener {
         return devices;
     }
 
-    boolean isImporting(String device) {
-        return importing.contains(device);
+    LocalDate currentDate() {
+        return LocalDate.now(zone());
+    }
+
+    /** Items and persistence services appear one after the other at the start, so wait until all are there */
+    private void run() {
+        if (!startup.isComplete()) {
+            return;
+        }
+        devices.forEach((id, connected) -> {
+            try {
+                connected.device().totals.step(currentDate());
+                if (settings.notification()) {
+                    notify(connected.device());
+                }
+            } catch (RuntimeException e) {
+                logger.warn("The consumption could not be calculated, trying again later: {}", e.toString());
+            }
+        });
     }
 
     /** The page is being looked at, so it should show what is happening now */
@@ -126,15 +151,13 @@ public class WaterService implements DeviceListener {
     public void started(ThingUID uid, String label, Runnable refresh) {
         String id = uid.getAsString();
         Storage<String> own = storage.getStorage(STORAGE + id.replace(':', '_'), WaterService.class.getClassLoader());
-        devices.put(id, new Connected(label, refresh, new Device(own, zone())));
+        devices.put(id, new Connected(label, refresh, new Device(own,
+                new ItemHistory(uid, items, links, persistence, persistenceConfig, zone()), zone())));
     }
 
     @Override
     public void stopped(ThingUID uid) {
-        Connected connected = devices.remove(uid.getAsString());
-        if (connected != null) {
-            connected.device().save(System.currentTimeMillis());
-        }
+        devices.remove(uid.getAsString());
     }
 
     @Override
@@ -148,18 +171,8 @@ public class WaterService implements DeviceListener {
     @Override
     public void current(ThingUID uid, CurrentDataDTO data) {
         Connected connected = devices.get(uid.getAsString());
-        if (connected == null) {
-            return;
-        }
-        Device device = connected.device();
-        device.update(data, System.currentTimeMillis());
-        if (startup.isComplete()) {
-            if (!device.state.imported && importing.add(uid.getAsString())) {
-                pool.execute(() -> importOlder(uid, device));
-            }
-            if (settings.notification()) {
-                pool.execute(() -> notify(device));
-            }
+        if (connected != null) {
+            connected.device().update(data, System.currentTimeMillis());
         }
     }
 
@@ -167,7 +180,7 @@ public class WaterService implements DeviceListener {
     public void monthly(ThingUID uid, Map<String, Integer> litres) {
         Connected connected = devices.get(uid.getAsString());
         if (connected != null) {
-            connected.device().deviceDays(litres, System.currentTimeMillis());
+            connected.device().deviceDays(litres);
         }
     }
 
@@ -175,25 +188,7 @@ public class WaterService implements DeviceListener {
     public void yearly(ThingUID uid, Map<String, Integer> litres) {
         Connected connected = devices.get(uid.getAsString());
         if (connected != null) {
-            connected.device().deviceMonths(litres, System.currentTimeMillis());
-        }
-    }
-
-    private void importOlder(ThingUID uid, Device device) {
-        try {
-            Map<Kind, Long> before = new EnumMap<>(Kind.class);
-            for (Kind kind : Kind.values()) {
-                before.put(kind, device.begin(kind));
-            }
-            Map<Kind, List<Sample>> older = history.read(uid, before);
-            device.importOlder(older, System.currentTimeMillis());
-            logger.debug("Imported {} older values", older.values().stream().mapToInt(List::size).sum());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt(); // again after the next start
-        } catch (RuntimeException e) {
-            logger.warn("Older values could not be imported: {}", e.toString());
-        } finally {
-            importing.remove(uid.getAsString());
+            connected.device().deviceMonths(litres);
         }
     }
 
@@ -211,12 +206,12 @@ public class WaterService implements DeviceListener {
             device.continuousNotified = running;
             double days = data.regenerativRemainingDays;
             LocalTime time = now.toLocalTime(); // salt can wait until the morning
-            boolean tellSalt = !device.state.saltNotified && days >= 0 && days <= settings.saltDays()
+            boolean tellSalt = !device.isSaltNotified() && days >= 0 && days <= settings.saltDays()
                     && time.getHour() >= 9 && time.getHour() < 20;
             if (tellSalt) {
-                device.state.saltNotified = true;
+                device.setSaltNotified(true);
             } else if (days > settings.saltDays() + 3) {
-                device.state.saltNotified = false;
+                device.setSaltNotified(false);
             }
             return tellRunning && tellSalt ? List.of("running", "salt")
                     : tellRunning ? List.of("running") : tellSalt ? List.of("salt") : List.of();
@@ -229,7 +224,6 @@ public class WaterService implements DeviceListener {
             if (data == null) {
                 return;
             }
-            device.save(System.currentTimeMillis()); // so that a restart does not send it again
             long hours = Math.max(1, Math.round((System.currentTimeMillis() - device.flow.since()) / 3_600_000.0));
             String message = "running".equals(what)
                     ? text(what, String.valueOf(hours), String.valueOf(Math.round(device.flow.litres())))

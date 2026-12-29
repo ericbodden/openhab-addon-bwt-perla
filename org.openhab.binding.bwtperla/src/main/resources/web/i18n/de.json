@@ -53,9 +53,9 @@
   "saltIn": "Salz in kg",
   "tapBar": "Säule antippen für Einzelwerte",
   "between": "{from} bis {to} Uhr",
-  "since": "Aufgezeichnet seit {date}",
+  "since": "Verlauf seit {date}",
   "estimated": "≈ geschätzt",
-  "incomplete": "teils nicht aufgezeichnet",
+  "incomplete": "teils unbekannt",
   "today": "Heute",
   "yesterday": "Gestern",
   "thisWeek": "Diese Woche",
@@ -63,9 +63,9 @@
   "yearSoFar": "Bisher in diesem Jahr",
   "wholeYear": "Ganzes Jahr",
   "allYears": "Alle Jahre",
-  "noDay": "Für diesen Tag ist nichts aufgezeichnet.",
+  "noDay": "Für diesen Tag gibt es keine Werte.",
   "noCurve": "Von diesem Tag ist nur die Summe bekannt.",
-  "noPeriod": "Für diesen Zeitraum ist nichts aufgezeichnet.",
+  "noPeriod": "Für diesen Zeitraum gibt es keine Werte.",
   "importing": "Ältere Werte werden noch eingelesen.",
   "noDevice": "Es ist noch keine Enthärtungsanlage eingerichtet.",
   "addDevice": "Einrichten",
@@ -87,5 +87,7 @@
   "alert.holiday": "Ferienmodus ist aktiv",
   "alert.holiday.text": "Nach der Rückkehr am Gerät ausschalten.",
   "alert.holidayFrom": "Ferienmodus ab {from}",
-  "alert.holidayFrom.text": "So ist es an der Anlage eingestellt."
+  "alert.holidayFrom.text": "So ist es an der Anlage eingestellt.",
+  "noHistory": "Ohne Verlauf kennt die Seite nur, was sich die Anlage selbst merkt. Verknüpfe ein Item mit dem Kanal „Blended Water Since Setup“ und speichere es, etwa mit rrd4j.",
+  "openDevice": "Anlage öffnen"
 }

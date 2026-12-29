@@ -90,8 +90,9 @@ const fillTiles = (v, whole) => {
     const perDay = whole && v.days > 1 ? t("perDay", { v: litres(v.water / v.days) }) : "", salt = v.partial && !v.salt ? "–" : `${v.partial ? "≥ " : ""}${kg(v.salt)}`;
     if (shownAspect() === "water") {
         tiles.sum(t("waterTotal"), litres(v.water, v.estimated), perDay);
-        tiles.soft(t("softened"), litres(v.soft, v.estimated), percent(v.soft));
-        tiles.mixed(t("mixedIn"), litres(v.mixed, v.estimated), percent(v.mixed));
+        const split = !v.whole;
+        tiles.soft(t("softened"), split ? litres(v.soft, v.estimated) : "–", split ? percent(v.soft) : "");
+        tiles.mixed(t("mixedIn"), split ? litres(v.mixed, v.estimated) : "–", split ? percent(v.mixed) : "");
         if (cost === null || (v.slot !== undefined)) tiles.last(t("salt"), v.slot === undefined ? salt : "–"); else tiles.last(t("costs"), `${v.partial ? "≥ " : ""}${money(cost)}`, t("saltIncluded", { v: salt }));
     } else {
         tiles.sum(t("saltTotal"), salt);
@@ -171,10 +172,11 @@ const loadHistory = async (silent) => {
         state = { list, first, sum };
         const inCubic = period === "year" || period === "total", salty = shownAspect() === "salt";
         chart.set(list.map((e) => ({ ...e, values: D.scaled(e.values, period) })), parts(), !silent, t(salty ? "saltIn" : inCubic ? "waterInCubic" : "waterIn"), salty ? 0.1 : inCubic ? 0.1 : 5);
-        if (isDay && !answer.values) say(t("noDay"));
+        if (answer.history === false) say(t("noHistory"), { href: `/settings/things/${answer.device}`, text: "openDevice" });
+        else if (isDay && !answer.values) say(t("noDay"));
         else if (isDay && !answer.water) say(t("noCurve"));
         else if (!isDay && !sum.days) say(t("noPeriod"));
-        else say(answer.importing ? t("importing") : "");
+        else say(answer.reading ? t("importing") : "");
         $("bars").classList.remove("loading");
     } catch (error) { if (id === request) failed(error); }
 };

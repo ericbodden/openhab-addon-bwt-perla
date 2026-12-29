@@ -1,13 +1,11 @@
 package org.openhab.binding.bwtperla.internal.dashboard;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,80 +17,40 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.bwtperla.internal.api.dto.CurrentDataDTO;
 import org.openhab.core.storage.Storage;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
-import com.google.gson.reflect.TypeToken;
-
 /**
- * Records one water softener. Writes at most once an hour, as frequent writing wears out SSDs and SD cards.
+ * One water softener: its latest answers and the consumption of its days. The answers are not stored.
  */
 @NonNullByDefault
 class Device {
-    static final long SAVE_INTERVAL = 60 * 60_000;
-    private static final String STATE = "state";
-    private static final Gson GSON = new Gson();
+    private static final long TODAY_VALID = 60_000;
+    private static final String SALT_NOTIFIED = "saltNotified";
 
-    /** A stored value of a counter */
-    record Sample(long time, double value) {
+    private record Today(LocalDate date, long time, WaterBook.@Nullable Day day) {
     }
 
-    /** What is kept besides the days */
-    static final class State {
-        /** last value of every counter */
-        Map<String, Sample> last = new LinkedHashMap<>();
-        /** first value of every counter, where the import of older values ends */
-        Map<String, Sample> first = new LinkedHashMap<>();
-        boolean imported;
-        /** what the device itself knows about earlier days and months: softened water in litres */
-        Map<String, Double> deviceDays = new TreeMap<>();
-        Map<String, Double> deviceMonths = new TreeMap<>();
-        boolean saltNotified;
-    }
-
-    final State state;
-    final WaterBook book;
+    final DayTotals totals;
+    final CounterHistory history;
     final ContinuousFlow flow = new ContinuousFlow();
     @Nullable
     CurrentDataDTO current;
     /** when the last answer came, 0 if there was none yet */
-    long updated;
-    boolean online;
+    volatile long updated;
+    volatile boolean online;
     boolean continuousNotified;
 
     private final Storage<String> storage;
     private final ZoneId zone;
-    private final Map<Kind, CounterTrack> tracks = new EnumMap<>(Kind.class);
-    private long saved;
+    /** what the device itself knows about earlier days and months: softened water in litres */
+    private Map<String, Integer> deviceDays = Map.of();
+    private Map<String, Integer> deviceMonths = Map.of();
     private String lastRegeneration = "";
+    private @Nullable Today today;
 
-    Device(Storage<String> storage, ZoneId zone) {
+    Device(Storage<String> storage, CounterHistory history, ZoneId zone) {
         this.storage = storage;
+        this.history = history;
         this.zone = zone;
-        book = new WaterBook(zone);
-        State known = read(storage.get(STATE), new TypeToken<State>() {
-        });
-        state = known == null ? new State() : known;
-        for (String key : List.copyOf(storage.getKeys())) {
-            if (!STATE.equals(key)) {
-                Map<String, WaterBook.Day> month = read(storage.get(key), new TypeToken<Map<String, WaterBook.Day>>() {
-                });
-                if (month != null) {
-                    month.forEach((date, day) -> book.days.put(LocalDate.parse(date), day));
-                }
-            }
-        }
-        for (Kind kind : Kind.values()) {
-            Sample last = state.last.get(kind.name());
-            tracks.put(kind, last == null ? new CounterTrack(kind) : new CounterTrack(kind, last.time(), last.value()));
-        }
-    }
-
-    private static <T> @Nullable T read(@Nullable String json, TypeToken<T> type) {
-        try {
-            return json == null ? null : GSON.fromJson(json, type);
-        } catch (JsonSyntaxException e) {
-            return null; // better go on without a damaged month than not at all
-        }
+        totals = new DayTotals(storage, history, zone);
     }
 
     /** Takes over an answer of the device */
@@ -100,22 +58,7 @@ class Device {
         current = data;
         updated = now;
         online = true;
-        Map<Kind, Double> values = valuesOf(data);
-        values.forEach((kind, value) -> {
-            CounterTrack track = tracks.get(kind);
-            if (track == null) {
-                return;
-            }
-            if (!state.first.containsKey(kind.name())) {
-                state.first.put(kind.name(), new Sample(now, value));
-            }
-            CounterTrack.Rise rise = track.accept(now, value);
-            if (rise != null) {
-                book.add(kind, rise);
-            }
-            state.last.put(kind.name(), new Sample(track.time(), track.value()));
-        });
-        double water = values.getOrDefault(Kind.WATER, 0.0);
+        double water = valuesOf(data).getOrDefault(Kind.WATER, 0.0);
         String regeneration = data.lastRegenerationColumn1 + "/" + data.lastRegenerationColumn2;
         if (!regeneration.equals(lastRegeneration)) {
             lastRegeneration = regeneration;
@@ -123,8 +66,16 @@ class Device {
         } else {
             flow.update(now, water);
         }
-        if (now - saved >= SAVE_INTERVAL) {
-            save(now);
+    }
+
+    boolean isSaltNotified() {
+        return Boolean.parseBoolean(storage.get(SALT_NOTIFIED));
+    }
+
+    /** Has to survive a restart */
+    void setSaltNotified(boolean notified) {
+        if (notified != isSaltNotified()) {
+            storage.put(SALT_NOTIFIED, String.valueOf(notified));
         }
     }
 
@@ -136,30 +87,6 @@ class Device {
         values.put(Kind.SALT, data.regenerativSinceSetup);
         values.put(Kind.REGENERATIONS, (double) data.regenerationCountSinceSetup);
         return values;
-    }
-
-    synchronized void save(long now) {
-        saved = now;
-        book.forgetOldSlots(date(now));
-        for (YearMonth month : book.takeChanged()) {
-            Map<String, WaterBook.Day> days = new TreeMap<>();
-            book.days.subMap(month.atDay(1), true, month.atEndOfMonth(), true)
-                    .forEach((date, day) -> days.put(date.toString(), rounded(day)));
-            storage.put(month.toString(), GSON.toJson(days));
-        }
-        storage.put(STATE, GSON.toJson(state));
-    }
-
-    private static WaterBook.Day rounded(WaterBook.Day day) {
-        WaterBook.Day result = new WaterBook.Day();
-        result.water = round(day.water, 1000);
-        result.soft = round(day.soft, 1000);
-        result.salt = round(day.salt, 1000);
-        result.regenerations = round(day.regenerations, 1000);
-        result.estimated = day.estimated;
-        result.waterSlots = rounded(day.waterSlots);
-        result.softSlots = rounded(day.softSlots);
-        return result;
     }
 
     static double @Nullable [] rounded(double @Nullable [] slots) {
@@ -177,55 +104,32 @@ class Device {
         return Math.round(value * steps) / steps;
     }
 
-    // ---- older values ----
+    // ---- what the device knows itself ----
 
-    /** When the recording of a counter began, 0 if it has not */
-    synchronized long begin(Kind kind) {
-        Sample first = state.first.get(kind.name());
-        return first == null ? 0 : first.time();
+    /** Days of this month like Day05_l */
+    synchronized void deviceDays(Map<String, Integer> answer) {
+        deviceDays = Map.copyOf(answer);
     }
 
-    /** Adds what a persistence service knows about the time before the recording */
-    synchronized void importOlder(Map<Kind, List<Sample>> older, long now) {
-        older.forEach((kind, samples) -> {
-            Sample first = state.first.get(kind.name());
-            if (first == null) {
-                return;
-            }
-            List<Sample> all = new ArrayList<>(samples.stream().filter(s -> s.time() < first.time()).toList());
-            all.add(first);
-            CounterTrack track = new CounterTrack(kind);
-            for (Sample s : all) {
-                CounterTrack.Rise rise = track.accept(s.time(), s.value());
-                if (rise != null) {
-                    book.add(kind, rise);
-                }
-            }
-        });
-        state.imported = true;
-        save(now);
+    /** Months of this year like Month05_l */
+    synchronized void deviceMonths(Map<String, Integer> answer) {
+        deviceMonths = Map.copyOf(answer);
     }
 
-    /** Remembers the days of this month known by the device, like Day05_l */
-    synchronized void deviceDays(Map<String, Integer> answer, long now) {
-        LocalDate today = date(now);
-        answer.forEach((key, litres) -> {
+    /** Estimates for the days of this month before today */
+    private Map<LocalDate, Map<String, @Nullable Object>> knownDays(LocalDate today) {
+        Map<LocalDate, Map<String, @Nullable Object>> result = new TreeMap<>();
+        deviceDays.forEach((key, litres) -> {
             int day = number(key, "Day");
             if (day > 0 && day < today.getDayOfMonth() && litres > 0) {
-                state.deviceDays.put(today.withDayOfMonth(day).toString(), litres.doubleValue());
+                result.put(today.withDayOfMonth(day), estimate(litres));
             }
         });
-    }
-
-    /** Remembers the months of this year known by the device, like Month05_l */
-    synchronized void deviceMonths(Map<String, Integer> answer, long now) {
-        LocalDate today = date(now);
-        answer.forEach((key, litres) -> {
-            int month = number(key, "Month");
-            if (month > 0 && month < today.getMonthValue() && litres > 0) {
-                state.deviceMonths.put(YearMonth.of(today.getYear(), month).toString(), litres.doubleValue());
-            }
-        });
+        CurrentDataDTO data = current;
+        if (data != null) {
+            result.put(today, estimate(data.waterTreatedCurrentDay));
+        }
+        return result;
     }
 
     private static int number(String key, String prefix) {
@@ -234,10 +138,6 @@ class Device {
 
     // ---- answers ----
 
-    LocalDate date(long time) {
-        return Instant.ofEpochMilli(time).atZone(zone).toLocalDate();
-    }
-
     /** How much water leaves the device for each litre of softened water */
     double blend() {
         CurrentDataDTO data = current;
@@ -245,22 +145,40 @@ class Device {
                 : Math.min(4, Math.max(1, data.blendedWaterSinceSetup / data.waterSinceSetup));
     }
 
-    /** Values of all days as in the answer, with estimates from the device for days that were not recorded */
-    synchronized Map<String, Map<String, @Nullable Object>> days() {
+    /** The consumption so far; calculated at most once a minute */
+    private WaterBook.@Nullable Day today(LocalDate date) {
+        long now = System.currentTimeMillis();
+        Today known = today;
+        if (known == null || !known.date().equals(date) || now - known.time() > TODAY_VALID) {
+            known = new Today(date, now, totals.day(date));
+            today = known;
+        }
+        return known.day();
+    }
+
+    /** All days, with estimates from the device for days without a history */
+    synchronized Map<String, Map<String, @Nullable Object>> days(LocalDate today) {
         Map<String, Map<String, @Nullable Object>> result = new TreeMap<>();
-        state.deviceDays.forEach((date, soft) -> result.put(date, estimate(soft)));
-        book.days.forEach((date, day) -> result.put(date.toString(), answer(day)));
+        knownDays(today).forEach((date, values) -> result.put(date.toString(), values));
+        totals.closed().forEach((date, day) -> result.put(date.toString(), answer(day)));
+        WaterBook.Day day = today(today);
+        if (day != null) {
+            result.put(today.toString(), answer(day));
+        }
         return result;
     }
 
-    /** Months without a single recorded day */
-    synchronized Map<String, Map<String, @Nullable Object>> months() {
+    /** Months of this year without a history */
+    synchronized Map<String, Map<String, @Nullable Object>> months(LocalDate today) {
         Map<String, Map<String, @Nullable Object>> result = new TreeMap<>();
-        state.deviceMonths.forEach((month, soft) -> {
-            YearMonth m = YearMonth.parse(month);
-            boolean recorded = !book.days.subMap(m.atDay(1), true, m.atEndOfMonth(), true).isEmpty();
-            if (!recorded && state.deviceDays.keySet().stream().noneMatch(d -> d.startsWith(month))) {
-                result.put(month, estimate(soft));
+        TreeMap<LocalDate, WaterBook.Day> closed = totals.closed();
+        deviceMonths.forEach((key, litres) -> {
+            int month = number(key, "Month");
+            if (month > 0 && month < today.getMonthValue() && litres > 0) {
+                YearMonth m = YearMonth.of(today.getYear(), month);
+                if (closed.subMap(m.atDay(1), true, m.atEndOfMonth(), true).isEmpty()) {
+                    result.put(m.toString(), estimate(litres));
+                }
             }
         });
         return result;
@@ -276,32 +194,50 @@ class Device {
 
     static Map<String, @Nullable Object> answer(WaterBook.Day day) {
         Map<String, @Nullable Object> result = new LinkedHashMap<>();
-        result.put("water", round(day.water, 10));
-        result.put("soft", round(Math.min(day.soft, day.water), 10));
-        result.put("salt", round(day.salt, 1));
-        result.put("regenerations", round(day.regenerations, 100));
+        Double water = day.water, soft = day.soft, salt = day.salt, regenerations = day.regenerations;
+        double all = water == null ? 0 : water;
+        result.put("water", round(all, 10));
+        result.put("soft", soft == null ? null : round(Math.min(soft, all), 10));
+        result.put("salt", salt == null ? null : round(salt, 1));
+        result.put("regenerations", regenerations == null ? null : round(regenerations, 100));
         if (day.estimated) {
             result.put("estimated", true);
         }
         return result;
     }
 
-    synchronized Map<String, @Nullable Object> day(LocalDate date) {
+    synchronized Map<String, @Nullable Object> day(LocalDate date, LocalDate today) {
         Map<String, @Nullable Object> result = new LinkedHashMap<>();
-        WaterBook.Day day = book.days.get(date);
-        Double soft = state.deviceDays.get(date.toString());
-        result.put("values", day != null ? answer(day) : soft == null ? null : estimate(soft));
+        WaterBook.Day day = date.isAfter(today) ? null : date.equals(today) ? today(today) : totals.day(date);
+        WaterBook.Day closed = totals.closed().get(date); // more exact for old days
+        result.put("values", closed != null ? answer(closed) : day != null ? answer(day) : knownDays(today).get(date));
         result.put("water", day == null ? null : rounded(day.waterSlots));
         result.put("soft", day == null ? null : rounded(day.softSlots));
         return result;
     }
 
+    synchronized @Nullable Object valuesOfToday(LocalDate today) {
+        WaterBook.Day day = today(today);
+        return day != null ? answer(day) : knownDays(today).get(today);
+    }
+
     /** Water of a usual day: mean of the last four weeks, null if fewer than seven days are known */
     synchronized @Nullable Double usual(LocalDate today) {
-        List<Double> list = book.days.subMap(today.minusDays(28), true, today, false).values().stream()
-                .map(d -> d.water).toList();
+        TreeMap<LocalDate, Double> list = new TreeMap<>();
+        knownDays(today).forEach((date, values) -> {
+            if (values.get("water") instanceof Double water) {
+                list.put(date, water);
+            }
+        });
+        totals.closed().tailMap(today.minusDays(28), true).forEach((date, day) -> {
+            Double water = day.water;
+            if (water != null) {
+                list.put(date, water);
+            }
+        });
+        list.remove(today);
         return list.size() < 7 ? null
-                : round(list.stream().mapToDouble(Double::doubleValue).average().orElse(0), 1);
+                : (Double) round(list.values().stream().mapToDouble(Double::doubleValue).average().orElse(0), 1);
     }
 
     /** @return the later one of the columns, null if there was no regeneration */

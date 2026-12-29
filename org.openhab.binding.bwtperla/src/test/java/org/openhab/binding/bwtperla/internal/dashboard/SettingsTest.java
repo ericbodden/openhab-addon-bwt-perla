@@ -35,10 +35,10 @@ class SettingsTest {
 
     @Test
     void storedStatesMayHaveAnyUnit() {
-        assertEquals(612798, HistoryImport.value(new QuantityType<>("612.798 m³"), Kind.WATER), 1e-6);
-        assertEquals(448257, HistoryImport.value(new QuantityType<>("448.257 kg"), Kind.SALT), 1e-6);
-        assertEquals(1366, HistoryImport.value(new DecimalType(1366), Kind.REGENERATIONS));
-        assertNull(HistoryImport.value(new StringType("x"), Kind.WATER));
-        assertNull(HistoryImport.value(new QuantityType<>("5 °C"), Kind.WATER));
+        assertEquals(612798, ItemHistory.value(new QuantityType<>("612.798 m³"), Kind.WATER), 1e-6);
+        assertEquals(448257, ItemHistory.value(new QuantityType<>("448.257 kg"), Kind.SALT), 1e-6);
+        assertEquals(1366, ItemHistory.value(new DecimalType(1366), Kind.REGENERATIONS));
+        assertNull(ItemHistory.value(new StringType("x"), Kind.WATER));
+        assertNull(ItemHistory.value(new QuantityType<>("5 °C"), Kind.WATER));
     }
 }

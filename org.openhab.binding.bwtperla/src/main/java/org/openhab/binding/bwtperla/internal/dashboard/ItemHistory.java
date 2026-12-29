@@ -5,16 +5,16 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.measure.Unit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.bwtperla.internal.dashboard.Device.Sample;
 import org.openhab.core.items.Item;
 import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.library.types.DecimalType;
@@ -27,7 +27,7 @@ import org.openhab.core.persistence.HistoricItem;
 import org.openhab.core.persistence.PersistenceService;
 import org.openhab.core.persistence.PersistenceServiceRegistry;
 import org.openhab.core.persistence.QueryablePersistenceService;
-import org.openhab.core.persistence.config.PersistenceServiceConfiguration;
+import org.openhab.core.persistence.registry.PersistenceServiceConfiguration;
 import org.openhab.core.persistence.registry.PersistenceServiceConfigurationRegistry;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.ThingUID;
@@ -35,26 +35,28 @@ import org.openhab.core.thing.link.ItemChannelLinkRegistry;
 import org.openhab.core.types.State;
 
 /**
- * Reads the counters a persistence service has stored before the add-on recorded them itself. Needs items linked to
- * the counters; without them there is nothing to import.
+ * Reads the counters from the persistence service of openHAB, using the items linked to their channels.
  */
 @NonNullByDefault
-class HistoryImport {
-    private static final long DAY = 24 * 60 * 60_000L;
+class ItemHistory implements CounterHistory {
     private static final long HOUR = 60 * 60_000L;
-    private static final int WEEKS = 520;
-    /** So many weeks without values are the beginning of the history */
-    private static final int EMPTY_WEEKS = 13;
-    private static final int PAUSE = 40;
+    private static final long DAY = 24 * HOUR;
+    private static final long CHOICE_VALID = 5 * 60_000L;
 
+    private record Choice(@Nullable String item, long time) {
+    }
+
+    private final ThingUID thing;
     private final ItemRegistry items;
     private final ItemChannelLinkRegistry links;
     private final PersistenceServiceRegistry services;
     private final PersistenceServiceConfigurationRegistry configurations;
     private final ZoneId zone;
+    private final Map<Kind, Choice> choices = new ConcurrentHashMap<>();
 
-    HistoryImport(ItemRegistry items, ItemChannelLinkRegistry links, PersistenceServiceRegistry services,
+    ItemHistory(ThingUID thing, ItemRegistry items, ItemChannelLinkRegistry links, PersistenceServiceRegistry services,
             PersistenceServiceConfigurationRegistry configurations, ZoneId zone) {
+        this.thing = thing;
         this.items = items;
         this.links = links;
         this.services = services;
@@ -62,68 +64,65 @@ class HistoryImport {
         this.zone = zone;
     }
 
-    /** @return samples of the counters before the given times, oldest first */
-    Map<Kind, List<Sample>> read(ThingUID thing, Map<Kind, Long> before) throws InterruptedException {
-        Map<Kind, List<Sample>> result = new EnumMap<>(Kind.class);
-        for (Map.Entry<Kind, Long> entry : before.entrySet()) {
-            Kind kind = entry.getKey();
-            List<Sample> best = List.of();
-            for (String name : links.getLinkedItemNames(new ChannelUID(thing, "current-data", kind.channel))) {
-                Item item = items.get(name);
-                for (QueryablePersistenceService service : item == null ? List.<QueryablePersistenceService> of() : queryable()) {
-                    List<Sample> samples = read(service, item, kind, entry.getValue());
-                    // the longest history is the best one
-                    if (!samples.isEmpty() && (best.isEmpty() || samples.get(0).time() < best.get(0).time())) {
-                        best = samples;
-                    }
-                }
-            }
-            if (!best.isEmpty()) {
-                result.put(kind, best);
+    /** The default service, else any that can be queried for a period */
+    private @Nullable QueryablePersistenceService service() {
+        if (services.getDefault() instanceof QueryablePersistenceService q && !"mapdb".equals(q.getId())) {
+            return q;
+        }
+        TreeMap<String, QueryablePersistenceService> others = new TreeMap<>();
+        for (PersistenceService s : services.getAll()) {
+            if (s instanceof QueryablePersistenceService q && !"mapdb".equals(q.getId())) { // only latest values
+                others.put(q.getId(), q);
             }
         }
-        return result;
+        QueryablePersistenceService rrd4j = others.get("rrd4j");
+        return rrd4j != null ? rrd4j : others.isEmpty() ? null : others.firstEntry().getValue();
     }
 
-    private List<QueryablePersistenceService> queryable() {
-        List<QueryablePersistenceService> list = new ArrayList<>();
-        for (PersistenceService service : services.getAll()) {
-            if (service instanceof QueryablePersistenceService q && !"mapdb".equals(q.getId())) { // only latest values
-                list.add(q);
+    @Override
+    public @Nullable String source(Kind kind) {
+        QueryablePersistenceService service = service();
+        String item = service == null ? null : item(service, kind);
+        return service == null || item == null ? null : service.getId() + ":" + item;
+    }
+
+    /** The linked item with a history; the first one by name if there are several */
+    private @Nullable String item(QueryablePersistenceService service, Kind kind) {
+        long now = System.currentTimeMillis();
+        Choice known = choices.get(kind);
+        if (known != null && now - known.time() < CHOICE_VALID) {
+            return known.item();
+        }
+        String found = null;
+        for (String name : new TreeSet<>(links.getLinkedItemNames(new ChannelUID(thing, "current-data", kind.channel)))) {
+            if (found == null && (!query(service, name, kind, now - DAY, now).isEmpty()
+                    || !query(service, name, kind, now - 90 * DAY, now).isEmpty())) {
+                found = name;
             }
         }
-        return list;
+        choices.put(kind, new Choice(found, now));
+        return found;
     }
 
-    private List<Sample> read(QueryablePersistenceService service, Item item, Kind kind, long before)
-            throws InterruptedException {
-        PersistenceServiceConfiguration configuration = configurations.get(service.getId());
-        String alias = configuration == null ? null : configuration.getAliases().get(item.getName());
+    @Override
+    public List<Sample> read(Kind kind, long from, long to) {
+        QueryablePersistenceService service = service();
+        String name = service == null ? null : item(service, kind);
+        Item item = name == null ? null : items.get(name);
+        if (service == null || name == null || item == null) {
+            return List.of();
+        }
         // rrd4j keeps averages of numbers with a unit and gives them the time at which their period ends
         boolean averages = "rrd4j".equals(service.getId()) && item.getType().contains(":");
-        TreeMap<Long, Double> all = new TreeMap<>();
-        int empty = 0;
-        for (int week = 0; week < WEEKS && empty < EMPTY_WEEKS; week++) {
-            // the last week day by day, as rrd4j is more precise for recent times
-            long to = before - week * 7 * DAY, step = week == 0 ? DAY : 7 * DAY;
-            int found = 0;
-            for (long end = to; end > to - 7 * DAY; end -= step) {
-                List<Sample> part = query(service, item.getName(), alias, kind, end - step, end + (averages ? HOUR : 0));
-                long shift = averages ? period(part) / 2 : 0, from = end - step, until = end;
-                part.stream().map(s -> new Sample(s.time() - shift, s.value()))
-                        .filter(s -> s.time() >= from && s.time() < until).forEach(s -> all.put(s.time(), s.value()));
-                found += part.size();
-                Thread.sleep(PAUSE); // other things in openHAB matter more
-            }
-            empty = found == 0 ? empty + 1 : 0;
-        }
-        List<Sample> samples = new ArrayList<>();
-        all.forEach((time, value) -> samples.add(new Sample(time, value)));
-        return samples;
+        List<Sample> samples = query(service, name, kind, from, to + (averages ? HOUR : 0));
+        long shift = averages ? period(samples) / 2 : 0;
+        return samples.stream().map(s -> new Sample(s.time() - shift, s.value()))
+                .filter(s -> s.time() >= from && s.time() < to).toList();
     }
 
-    private List<Sample> query(QueryablePersistenceService service, String item, @Nullable String alias, Kind kind,
-            long from, long to) {
+    private List<Sample> query(QueryablePersistenceService service, String item, Kind kind, long from, long to) {
+        PersistenceServiceConfiguration configuration = configurations.get(service.getId());
+        String alias = configuration == null ? null : configuration.getAliases().get(item);
         FilterCriteria filter = new FilterCriteria().setItemName(item)
                 .setBeginDate(Instant.ofEpochMilli(from).atZone(zone))
                 .setEndDate(Instant.ofEpochMilli(Math.min(to, System.currentTimeMillis())).atZone(zone))

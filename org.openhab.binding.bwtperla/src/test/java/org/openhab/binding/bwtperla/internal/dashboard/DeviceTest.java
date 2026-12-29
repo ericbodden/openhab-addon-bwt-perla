@@ -7,12 +7,12 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.openhab.binding.bwtperla.internal.api.dto.CurrentDataDTO;
-import org.openhab.binding.bwtperla.internal.dashboard.Device.Sample;
 
 class DeviceTest {
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
@@ -36,69 +36,139 @@ class DeviceTest {
         return data;
     }
 
-    private static WaterBook.Day day(Device device, String date) {
-        WaterBook.Day day = device.book.days.get(LocalDate.parse(date));
+    /** Items with stored counters, given in litres and grams */
+    private static final class Stored implements CounterHistory {
+        final Map<Kind, List<Sample>> samples = new EnumMap<>(Kind.class);
+        String service = "rrd4j";
+        int queries;
+
+        Stored add(Kind kind, long time, double value) {
+            samples.computeIfAbsent(kind, k -> new ArrayList<>()).add(new Sample(time, value));
+            return this;
+        }
+
+        @Override
+        public String source(Kind kind) {
+            return samples.containsKey(kind) ? service + ":" + kind : null;
+        }
+
+        @Override
+        public List<Sample> read(Kind kind, long from, long to) {
+            queries++;
+            return samples.getOrDefault(kind, List.of()).stream().filter(s -> s.time() >= from && s.time() < to).toList();
+        }
+    }
+
+    private static final LocalDate TODAY = LocalDate.parse("2026-12-10");
+    private final Stored history = new Stored();
+
+    private DayTotals totals() {
+        return new DayTotals(storage, history, ZONE);
+    }
+
+    private static WaterBook.Day day(DayTotals totals, String date) {
+        WaterBook.Day day = totals.day(LocalDate.parse(date));
         assertNotNull(day, date);
         return day;
     }
 
     @Test
-    void theFirstValueIsNoConsumption() {
-        Device device = new Device(storage, ZONE);
-        device.update(data(612802, 488416, 448257, 1366), at("2026-12-29T10:00"));
-        assertTrue(device.book.days.isEmpty());
-        device.update(data(612812, 488424, 448257, 1366), at("2026-12-29T10:01"));
-        assertEquals(10, day(device, "2026-12-29").water, 1e-9);
-        assertEquals(8, day(device, "2026-12-29").soft, 1e-9);
-        assertEquals(10, day(device, "2026-12-29").waterSlots[20], 1e-9);
+    void onlyTheTotalsOfClosedDaysAreKept() {
+        long begin = at("2026-11-20T00:00"), end = at("2026-12-10T12:00");
+        for (long t = begin; t <= end; t += 15 * MINUTE) {
+            double litres = (t - begin) / (15.0 * MINUTE);
+            history.add(Kind.WATER, t, 5000 + litres).add(Kind.SOFT, t, 4000 + litres * 0.75);
+        }
+        DayTotals totals = totals();
+        assertTrue(totals.step(TODAY));
+        assertEquals(20, totals.closed().size());
+        assertEquals(LocalDate.parse("2026-12-09"), totals.closed().lastKey());
+        totals.closed().values().forEach(d -> {
+            assertEquals(96, d.water, 1e-3);
+            assertEquals(72, d.soft, 1e-3);
+            assertNull(d.salt, "unknown is not zero");
+            assertFalse(d.estimated);
+        });
+        assertEquals(java.util.Set.of("2026-11", "2026-12", "progress"), storage.map.keySet());
+        assertTrue(storage.map.values().stream().noneMatch(v -> v.contains("Slots")), "curves stay in the persistence service");
+        assertEquals(48, day(totals, "2026-12-10").water, 1e-9);
+        assertEquals(2, day(totals, "2026-12-09").waterSlots[20], 1e-9);
+
+        int written = storage.written, queries = history.queries;
+        DayTotals later = totals(); // after a restart
+        assertFalse(later.step(TODAY));
+        assertEquals(20, later.closed().size());
+        assertEquals(written, storage.written, "nothing new, nothing written");
+        assertEquals(queries, history.queries);
+        assertFalse(later.step(TODAY.plusDays(1)), "today is not closed before a value of tomorrow");
+        history.add(Kind.WATER, at("2026-12-11T00:01"), 5000 + 96 * 21);
+        assertTrue(later.step(TODAY.plusDays(1)));
+        assertEquals(21, later.closed().size());
+        assertEquals(written + 2, storage.written);
+    }
+
+    @Test
+    void anotherItemOrServiceIsCalculatedAgainButNothingIsLost() {
+        history.add(Kind.WATER, at("2026-12-01T00:00"), 0).add(Kind.WATER, at("2026-12-03T00:00"), 20);
+        DayTotals totals = totals();
+        totals.step(TODAY);
+        assertEquals(2, totals.closed().size());
+        history.samples.clear();
+        assertFalse(totals.step(TODAY), "the item is gone");
+        history.service = "influxdb";
+        history.add(Kind.WATER, at("2026-12-02T00:00"), 0).add(Kind.WATER, at("2026-12-04T00:00"), 60);
+        assertTrue(totals.step(TODAY));
+        assertEquals(List.of(10.0, 30.0, 30.0), totals.closed().values().stream().map(d -> d.water).toList());
     }
 
     @Test
     void nothingIsLostWhileOpenhabIsNotRunning() {
-        Device device = new Device(storage, ZONE);
-        device.update(data(1000, 800, 0, 0), at("2026-12-28T20:00"));
-        device.update(data(1010, 808, 0, 0), at("2026-12-28T20:01"));
-        device.save(at("2026-12-28T20:01"));
-        Device later = new Device(storage, ZONE);
-        later.update(data(1250, 1000, 330, 1), at("2026-12-29T04:01"));
-        assertEquals(10 + 240.0 * 239 / 480, day(later, "2026-12-28").water, 1e-6);
-        assertEquals(240.0 * 241 / 480, day(later, "2026-12-29").water, 1e-6);
-        assertTrue(day(later, "2026-12-29").estimated);
-        assertNull(day(later, "2026-12-29").waterSlots, "nobody knows when it was used");
-        assertEquals(330, day(later, "2026-12-28").salt + day(later, "2026-12-29").salt, 1e-6);
+        history.add(Kind.WATER, at("2026-12-08T20:00"), 1000).add(Kind.WATER, at("2026-12-08T20:01"), 1010)
+                .add(Kind.WATER, at("2026-12-09T04:01"), 1250);
+        assertEquals(10 + 240.0 * 239 / 480, day(totals(), "2026-12-08").water, 1e-6);
+        WaterBook.Day second = day(totals(), "2026-12-09");
+        assertEquals(240.0 * 241 / 480, second.water, 1e-6);
+        assertTrue(second.estimated);
+        assertNull(second.waterSlots, "nobody knows when it was used");
+    }
+
+    @Test
+    void theLastValueWasStoredAgainAndAgainWhileTheDeviceWasOffline() {
+        for (long t = at("2026-12-08T08:00"); t < at("2026-12-08T20:00"); t += MINUTE) {
+            history.add(Kind.WATER, t, 1000);
+        }
+        history.add(Kind.WATER, at("2026-12-08T20:00"), 1600).add(Kind.WATER, at("2026-12-08T20:01"), 1601);
+        assertEquals(601, day(totals(), "2026-12-08").water, 1e-6);
+    }
+
+    @Test
+    void aGapOfWeeksIsSpreadOverItsDays() {
+        history.add(Kind.WATER, at("2026-10-26T00:00"), 0).add(Kind.WATER, at("2026-12-05T00:00"), 4000);
+        DayTotals totals = totals();
+        totals.step(TODAY);
+        assertEquals(40, totals.closed().size());
+        assertTrue(totals.closed().values().stream().allMatch(d -> d.estimated && Math.abs(d.water - 100) < 1e-3));
     }
 
     @Test
     void aWrongValueInBetweenIsIgnoredButANewDeviceIsAccepted() {
-        Device device = new Device(storage, ZONE);
-        long t = at("2026-12-29T10:00");
-        device.update(data(5000, 4000, 0, 0), t);
-        device.update(data(0, 0, 0, 0), t + MINUTE);
-        device.update(data(5012, 4010, 0, 0), t + 2 * MINUTE);
-        assertEquals(12, day(device, "2026-12-29").water, 1e-9);
-        for (int i = 3; i < 8; i++) {
-            device.update(data(i, i, 0, 0), t + i * MINUTE);
+        long t = at("2026-12-09T10:00");
+        double[] values = { 5000, 0, 5012, 3, 4, 5, 6, 7 };
+        for (int i = 0; i < values.length; i++) {
+            history.add(Kind.WATER, t + i * MINUTE, values[i]);
         }
-        assertEquals(12 + 2, day(device, "2026-12-29").water, 1e-9);
+        assertEquals(12 + 2, day(totals(), "2026-12-09").water, 1e-9);
     }
 
     @Test
-    void itWritesAtMostOnceAnHour() {
-        Device device = new Device(storage, ZONE);
-        long t = at("2026-12-29T10:00");
-        for (int i = 0; i < 180; i++) {
-            device.update(data(i, i, 0, 0), t + i * MINUTE);
-        }
-        assertTrue(storage.written <= 6, "written " + storage.written);
-        device.save(t + 180 * MINUTE);
-        assertEquals(179, day(new Device(storage, ZONE), "2026-12-29").water, 1e-6);
-    }
-
-    @Test
-    void aDamagedMonthDoesNotStopTheRest() {
-        storage.put("2026-11", "{broken");
-        storage.put("2026-12", "{\"2026-12-01\":{\"water\":120.0,\"soft\":90.0,\"salt\":0.0,\"regenerations\":0.0,\"estimated\":false}}");
-        assertEquals(120, day(new Device(storage, ZONE), "2026-12-01").water);
+    void aDamagedMonthIsCalculatedAgain() {
+        history.add(Kind.WATER, at("2026-12-01T00:00"), 0).add(Kind.WATER, at("2026-12-03T00:00"), 20);
+        totals().step(TODAY);
+        storage.map.put("2026-12", "{broken");
+        DayTotals totals = totals();
+        assertTrue(totals.closed().isEmpty());
+        assertTrue(totals.step(TODAY));
+        assertEquals(2, totals.closed().size());
     }
 
     @Test
@@ -118,37 +188,22 @@ class DeviceTest {
     }
 
     @Test
-    void olderValuesEndWhereTheRecordingBegins() {
-        Device device = new Device(storage, ZONE);
-        long begin = at("2026-12-29T12:00");
-        device.update(data(10_000, 8000, 5000, 20), begin);
-        device.update(data(10_006, 8004, 5000, 20), begin + MINUTE);
-        List<Sample> water = new ArrayList<>();
-        for (int h = 60; h > 0; h--) {
-            water.add(new Sample(begin - h * 60 * MINUTE, 10_000 - h * 10));
-        }
-        water.add(new Sample(begin + 5 * MINUTE, 10_050)); // recorded by ourselves already
-        device.importOlder(Map.of(Kind.WATER, water), begin + 6 * MINUTE);
-        assertEquals(120 + 6, day(device, "2026-12-29").water, 1e-6);
-        assertEquals(240, day(device, "2026-12-28").water, 1e-6);
-        assertFalse(day(device, "2026-12-28").estimated);
-        assertTrue(new Device(storage, ZONE).state.imported);
-    }
-
-    @Test
-    void theDeviceFillsInDaysAndMonthsNobodyRecorded() {
-        Device device = new Device(storage, ZONE);
-        long now = at("2026-12-29T12:00");
-        device.update(data(1300, 1000, 0, 0), now);
-        device.deviceDays(Map.of("Day05_l", 100, "Day06_l", 0, "Day29_l", 50, "Day31_l", 70), now);
-        device.deviceMonths(Map.of("Month11_l", 9000, "Month12_l", 8000), now);
-        assertEquals(1, device.days().size());
-        assertEquals(130.0, device.days().get("2026-12-05").get("water"));
-        assertEquals(true, device.days().get("2026-12-05").get("estimated"));
-        assertFalse(device.days().get("2026-12-05").containsKey("salt"));
-        assertEquals(java.util.Set.of("2026-11"), device.months().keySet());
-        device.update(data(1301, 1001, 0, 0), now + MINUTE);
-        assertEquals(1.0, device.days().get("2026-12-29").get("water"));
+    void withoutItemsTheDeviceTellsWhatItKnows() {
+        Device device = new Device(storage, history, ZONE);
+        LocalDate today = LocalDate.parse("2026-12-29");
+        CurrentDataDTO data = data(1300, 1000, 0, 0);
+        data.waterTreatedCurrentDay = 200;
+        device.update(data, at("2026-12-29T12:00"));
+        device.deviceDays(Map.of("Day05_l", 100, "Day06_l", 0, "Day29_l", 50, "Day31_l", 70));
+        device.deviceMonths(Map.of("Month11_l", 9000, "Month12_l", 8000));
+        assertEquals(java.util.Set.of("2026-12-05", "2026-12-29"), device.days(today).keySet());
+        assertEquals(130.0, device.days(today).get("2026-12-05").get("water"));
+        assertEquals(260.0, device.days(today).get("2026-12-29").get("water"));
+        assertEquals(true, device.days(today).get("2026-12-05").get("estimated"));
+        assertFalse(device.days(today).get("2026-12-05").containsKey("salt"));
+        assertEquals(java.util.Set.of("2026-11"), device.months(today).keySet());
+        assertNull(device.usual(today));
+        assertEquals(0, storage.written, "answers of the device are not stored");
     }
 
     @Test
@@ -158,7 +213,7 @@ class DeviceTest {
 
     @Test
     void theLastRegenerationIsTheLaterOneOfTheColumns() {
-        Device device = new Device(storage, ZONE);
+        Device device = new Device(storage, history, ZONE);
         assertNull(device.lastRegeneration());
         device.update(data(1, 1, 0, 0), at("2026-12-29T12:00"));
         assertEquals(at("2026-12-28T04:04") + 22_000, device.lastRegeneration());
@@ -169,7 +224,7 @@ class DeviceTest {
     @Test
     void notificationsAreDueOnce() {
         Settings settings = Settings.of(Map.of("notification", "true"));
-        Device device = new Device(storage, ZONE);
+        Device device = new Device(storage, history, ZONE);
         CurrentDataDTO low = data(1000, 800, 0, 0);
         low.regenerativRemainingDays = 10;
         device.update(low, at("2026-12-29T03:00"));
