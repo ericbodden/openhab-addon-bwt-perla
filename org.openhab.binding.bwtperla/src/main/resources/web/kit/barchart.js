@@ -23,6 +23,9 @@ export const axis = (min, max, target = 5) => {
     return { min: u, max: o, step, values };
 };
 
+/** Decimals that tell the grid values apart */
+export const digits = (step) => Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+
 /** Stacked bars for week, month, year and total. normal: height in portrait; extra: space needed below it on a tablet */
 export class BarChart {
     constructor(el, onSelect) {
@@ -92,7 +95,7 @@ export class BarChart {
         this.axisNow.values.forEach((v) => {
             const yy = y(v);
             if (yy < top - 1) return;
-            s += `<line x1="${this.left}" x2="${end}" y1="${yy}" y2="${yy}" stroke="var(--${v === 0 ? "zero" : "lines"})"/><text x="${this.left - 7}" y="${yy + 4}" text-anchor="end">${num(v, this.axisNow.step < 1 ? 1 : 0)}</text>`;
+            s += `<line x1="${this.left}" x2="${end}" y1="${yy}" y2="${yy}" stroke="var(--${v === 0 ? "zero" : "lines"})"/><text x="${this.left - 7}" y="${yy + 4}" text-anchor="end">${num(v, digits(this.axisNow.step))}</text>`;
         });
         const room = Math.max(...this.list.map((e) => e.label.length)) * 7.5 + 10;
         const every = [1, 2, 5, 10].find((n) => n * this.field >= room) || 10;

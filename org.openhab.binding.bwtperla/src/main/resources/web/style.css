@@ -68,7 +68,6 @@
 #bars.short { min-height: 0; }
 #level { margin-top: 4px; }
 #level text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-#level .title { font-weight: 600; }
 #level .line { fill: none; stroke: var(--salt); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 #level .area { fill: var(--salt); opacity: .16; }
 #level .limit { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }

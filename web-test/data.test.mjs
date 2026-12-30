@@ -1,3 +1,4 @@
+import { axis, digits } from "../org.openhab.binding.bwtperla/src/main/resources/web/kit/barchart.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ago } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
@@ -63,4 +64,12 @@ test("hints only if there is a reason, faults first", () => {
     const all = alerts({ online: true, problem: 2, errors: "12", saltLow: true, saltLevel: 9, saltDays: 5, holiday: 1, running: { since: 0, litres: 40 } }, 3 * 3600000);
     assert.deepEqual(all.map((a) => a.key), ["running", "problem", "saltLow", "holiday"]);
     assert.equal(all[0].hours, 3);
+});
+
+test("every grid line has its own label", () => {
+    assert.deepEqual([0.01, 0.05, 0.1, 0.5, 1, 20].map(digits), [2, 2, 1, 1, 0, 0]);
+    for (const max of [0.1, 0.33, 0.7, 3, 9, 640]) {
+        const { values, step } = axis(0, max), labels = values.map((v) => v.toFixed(digits(step)));
+        assert.equal(new Set(labels).size, labels.length, String(labels));
+    }
 });
