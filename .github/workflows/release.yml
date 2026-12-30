@@ -1,0 +1,32 @@
+name: Release
+# A tag like v1.0.2 runs all tests and puts the JAR into a DRAFT release. Publishing it stays a manual step.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  test:
+    uses: ./.github/workflows/build.yml
+  draft:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build with the version of the tag
+        working-directory: org.openhab.binding.bwtperla
+        run: |
+          mvn -B -ntp versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+          mvn -B -ntp verify
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac # an alpha must not become the latest release
+          gh release create "$GITHUB_REF_NAME" org.openhab.binding.bwtperla/target/*.jar --draft $pre --title "BWT Perla Binding for OpenHAB ${GITHUB_REF_NAME#v}" --generate-notes
