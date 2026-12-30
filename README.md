@@ -13,7 +13,7 @@ Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, 
 
 | Now | Water in a year | Salt in a year |
 |---|---|---|
-| ![House with flowing water, water today, salt and last regeneration](doc/live.png) | ![Bars with softened and mixed-in water per month](doc/year.png) | ![Bars with the salt per month, below them the salt level](doc/salt.png) |
+| ![House with flowing water, water today, salt, last regeneration and next maintenance](doc/live.png) | ![Bars with softened and mixed-in water per month](doc/year.png) | ![Bars with the salt per month, below them the salt level](doc/salt.png) |
 
 _All pictures show sample data._
 
