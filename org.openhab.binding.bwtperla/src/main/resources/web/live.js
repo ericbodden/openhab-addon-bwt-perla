@@ -13,9 +13,9 @@ const BRINE = "M202,234H164", BEADS = 22;
 const beads = Array.from({ length: BEADS }, (_, i) => `<circle cx="${136 + (i % 4) * 7.5 + (Math.floor(i / 4) % 2) * 2}" cy="${214 + Math.floor(i / 4) * 8.5}" r="2.6"/>`).join("");
 const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
 <path class="earth" d="M0,172H360V290H0Z"/>
-<path class="wall" d="M84,104L192,30L300,104V282H84Z"/>
-<path class="room" d="M92,108L192,40L292,108V168H92Z"/><path class="room" d="M92,176H292V274H92Z"/>
-<path class="roof" d="M70,114L192,30L314,114"/>
+<path class="wall" d="M84,96L158,26L300,99V282H84Z"/>
+<path class="room" d="M92,103L158,40L292,109V168H92Z"/><path class="room" d="M92,176H292V274H92Z"/>
+<path class="roof" d="M70,110L158,26L316,107"/>
 <path class="floor" d="M0,172H84M300,172H360"/>
 ${Object.values(LINES).map((l) => `<path class="line" d="${l.d}"/>`).join("")}
 ${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" d="${l.d}"/>`).join("")}
