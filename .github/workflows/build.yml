@@ -93,7 +93,11 @@ jobs:
           pattern: report-*
           path: /tmp/report
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bwtperla-jar
+          path: /tmp/jar
       - run: |
-          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png . && git add -- *.png
+          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png /tmp/jar/*.jar . && git add -f -- *.png *.jar
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${{ github.sha }}"
           git push -qf origin ci-report
