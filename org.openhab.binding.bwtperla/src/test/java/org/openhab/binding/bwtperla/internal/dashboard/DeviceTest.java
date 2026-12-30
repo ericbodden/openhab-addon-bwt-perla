@@ -324,4 +324,47 @@ class DeviceTest {
         device.totals.step(TODAY);
         assertEquals(2, device.regenerationDays(TODAY), 0.3);
     }
+
+    private static CurrentDataDTO resin(String last, double capacity) {
+        CurrentDataDTO data = data(1000, 800, 0, 100);
+        data.lastRegenerationColumn1 = last;
+        data.capacityColumn1 = capacity;
+        data.regenerationCountColumn2 = -1;
+        data.hardnessInDH = 14;
+        data.hardnessOutDH = 7;
+        return data;
+    }
+
+    @Test
+    void whatIsLeftAfterARegenerationIsTakenAsFull() {
+        Device device = new Device(storage, history, ZONE);
+        device.update(resin("2026-12-28 04:04:22", 3_000_000), at("2026-12-30T12:00"));
+        assertNull(device.resinLeft());
+        assertEquals(new Resin.Next(at("2026-12-31T04:04") + 22_000, false), device.nextRegeneration(TODAY, at("2026-12-30T12:00")));
+        assertEquals(3_000_000 / 1000.0 / 14 / 0.5, device.litresLeft(), 1e-6);
+        device.update(resin("2026-12-31 03:00:00", 2_000_000), at("2026-12-31T03:01"));
+        device.update(resin("2026-12-31 03:00:00", 10_000_000), at("2026-12-31T03:40"));
+        device.update(resin("2026-12-31 03:00:00", 4_000_000), at("2026-12-31T20:00"));
+        assertEquals(0.4, device.resinLeft(), 1e-9);
+        Device later = new Device(storage, history, ZONE); // after a restart
+        later.update(resin("2026-12-31 03:00:00", 2_500_000), at("2026-12-31T21:00"));
+        assertEquals(0.25, later.resinLeft(), 1e-9);
+        CurrentDataDTO two = resin("2026-12-31 03:00:00", 2_500_000);
+        two.regenerationCountColumn2 = 90;
+        later.update(two, at("2026-12-31T21:01"));
+        assertNull(later.resinLeft());
+        assertNull(later.nextRegeneration(TODAY, at("2026-12-31T21:01")));
+    }
+
+    @Test
+    void theNextRegenerationFollowsTheRules() {
+        long last = at("2026-12-28T04:00"), noon = at("2026-12-28T12:00");
+        assertEquals(new Resin.Next(at("2026-12-29T03:00"), false), Resin.next(noon, last, 0.5, 0.3, ZONE), "less than 40 % at night");
+        assertEquals(new Resin.Next(at("2026-12-30T03:00"), false), Resin.next(noon, last, 0.8, 0.3, ZONE), "not in the first night");
+        assertEquals(new Resin.Next(at("2026-12-31T04:00"), false), Resin.next(noon, last, 1.0, 0.1, ZONE), "after 72 hours");
+        assertEquals(new Resin.Next(at("2026-12-31T04:00"), false), Resin.next(noon, last, 0.9, 0.0, ZONE), "nobody at home");
+        Resin.Next used = Resin.next(noon, last, 0.1, 0.34, ZONE); // 2 % an hour
+        assertTrue(used.daytime() && Math.abs(used.time() - at("2026-12-28T17:00")) <= 15 * MINUTE, used.toString());
+        assertNull(Resin.next(at("2026-12-31T04:01"), last, 0.5, 0.3, ZONE), "it is late");
+    }
 }

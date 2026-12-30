@@ -1,7 +1,7 @@
 import { axis, digits } from "../org.openhab.binding.bwtperla/src/main/resources/web/kit/barchart.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ago, until } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
+import { ago, until, usedBeads } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
 import { alerts, bars, holiday, levels, read, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
 
 const answer = {
@@ -73,4 +73,8 @@ test("days to the next maintenance are calendar days", () => {
     assert.equal(until(Date.parse("2026-12-31T08:00:00Z"), z, now), "tomorrow");
     assert.equal(until(Date.parse("2027-04-25T08:29:17Z"), z, now), "in 116 days");
     assert.equal(until(Date.parse("2026-12-30T01:00:00Z"), z, now), "today");
+});
+
+test("the beads show roughly how much resin is left", () => {
+    assert.deepEqual([undefined, 1, 0.99, 0.5, 0.01, 0].map(usedBeads), [0, 0, 1, 11, 21, 22]);
 });

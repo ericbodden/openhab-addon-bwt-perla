@@ -73,7 +73,7 @@ Thing bwtperla:device:mysoftener "Water Softener" [ hostname="192.168.1.100", pa
 
 Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `/waterdashboard/index.html`. It is available in English and German, follows the light or dark mode of openHAB, and works on phones, tablets and computers.
 
-- **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration, next maintenance. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
+- **Now:** water flow, softened and mixed-in part, hardness, salt, last and next regeneration, next maintenance. The beads of the resin change their colour as it is used up. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
 - **History:** water per day, month and year, softened and mixed in; salt, salt per m³, regenerations and the salt level.
 - **Hints:** running water, low salt, problems reported by the device, holiday mode (the device shuts off the water until it is switched off there).
 - **Notifications**, if you switch them on.

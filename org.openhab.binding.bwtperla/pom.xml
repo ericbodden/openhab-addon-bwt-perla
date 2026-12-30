@@ -5,7 +5,7 @@
 
   <groupId>org.openhab.binding</groupId>
   <artifactId>org.openhab.binding.bwtperla</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
+  <version>2.1.0-SNAPSHOT</version>
   <name>BWT Perla Binding with Dashboard for OpenHAB</name>
   <description>Binding and dashboard for BWT Perla and Rondomat Duo water softeners</description>
 

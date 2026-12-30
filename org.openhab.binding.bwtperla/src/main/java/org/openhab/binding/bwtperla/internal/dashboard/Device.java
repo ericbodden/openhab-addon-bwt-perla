@@ -26,6 +26,9 @@ class Device {
     private static final long TODAY_VALID = 60_000;
     private static final String SALT_NOTIFIED = "saltNotified";
     private static final String ABSENCE_NOTIFIED = "absenceNotified";
+    private static final String FULL_CAPACITY = "fullCapacity";
+    /** So long after a regeneration the capacity may still rise */
+    private static final long SETTLING = 3 * 3_600_000L;
     /** With less water today its parts are too inaccurate, as the device counts whole litres */
     private static final double ENOUGH = 20;
     private static final int RECENT_DAYS = 14;
@@ -50,6 +53,9 @@ class Device {
     private Map<String, Integer> deviceDays = Map.of();
     private Map<String, Integer> deviceMonths = Map.of();
     private String lastRegeneration = "";
+    private long regenerated;
+    private long settledAt;
+    private double peak;
     private @Nullable Today today;
 
     Device(Storage<String> storage, CounterHistory history, ZoneId zone) {
@@ -72,6 +78,56 @@ class Device {
         } else {
             flow.update(now, water);
         }
+        learnFullCapacity(data, now);
+    }
+
+    /** The device only tells what is left, so what it tells after a regeneration is taken as full */
+    private void learnFullCapacity(CurrentDataDTO data, long now) {
+        long time = time(data.lastRegenerationColumn1, zone);
+        if (regenerated > 0 && time > regenerated) {
+            settledAt = now + SETTLING;
+            peak = 0;
+        }
+        regenerated = Math.max(regenerated, time);
+        if (now < settledAt && data.capacityColumn1 > peak) {
+            peak = data.capacityColumn1;
+            storage.put(FULL_CAPACITY, String.valueOf(Math.round(peak)));
+        }
+    }
+
+    /** With two columns one is regenerated while the other one works, which follows other rules */
+    private static boolean hasOneColumn(CurrentDataDTO data) {
+        return data.regenerationCountColumn2 <= 0 && data.capacityColumn2 <= 0;
+    }
+
+    /** @return part of the resin that is left, null until the first regeneration was seen */
+    synchronized @Nullable Double resinLeft() {
+        CurrentDataDTO data = current;
+        String full = storage.get(FULL_CAPACITY);
+        if (data == null || full == null || !full.matches("[1-9]\\d{0,17}") || !hasOneColumn(data)) {
+            return null;
+        }
+        return Math.min(1, Math.max(0, data.capacityColumn1 / Long.parseLong(full)));
+    }
+
+    /** @return litres of water at the tap until the resin is used up, null if unknown */
+    synchronized @Nullable Double litresLeft() {
+        CurrentDataDTO data = current;
+        double share = softShareExpected();
+        return data == null || data.hardnessInDH <= 0 || share <= 0 || !hasOneColumn(data) ? null
+                : (Double) (data.capacityColumn1 / 1000 / data.hardnessInDH / share);
+    }
+
+    /** @return when the next regeneration is expected, null if unknown */
+    synchronized Resin.@Nullable Next nextRegeneration(LocalDate today, long now) {
+        CurrentDataDTO data = current;
+        Long last = lastRegeneration();
+        if (data == null || last == null || !hasOneColumn(data)) {
+            return null;
+        }
+        Double left = resinLeft(), litres = litresLeft(), usual = usual(today);
+        Double perDay = left == null || litres == null || litres <= 0 || usual == null ? null : (Double) (left * usual / litres);
+        return Resin.next(now, last, left, left != null && left <= 0 ? (Double) 0.0 : perDay, zone);
     }
 
     boolean isSaltNotified() {

@@ -114,6 +114,14 @@ public class DashboardResource implements RESTResource {
                 result.put("saltThreshold", settings.saltLevel());
                 result.put("lastRegeneration", device.lastRegeneration());
                 result.put("regenerationCount", data.regenerationCountSinceSetup);
+                Double resin = device.resinLeft(), litres = device.litresLeft();
+                if (resin != null) {
+                    result.put("resin", Device.round(resin, 1000));
+                    result.put("resinLitres", litres == null ? null : Device.round(litres, 1));
+                    result.put("resinNight", Resin.NIGHT_LIMIT);
+                }
+                Resin.Next next = device.nextRegeneration(today, System.currentTimeMillis());
+                result.put("nextRegeneration", next == null ? null : Map.of("time", next.time(), "daytime", next.daytime()));
                 result.put("customerService", WaterService.service("customerService", data, settings, water.zone()));
                 result.put("technicianService", WaterService.service("technicianService", data, settings, water.zone()));
                 result.put("holiday", data.holidayModeStartTime);

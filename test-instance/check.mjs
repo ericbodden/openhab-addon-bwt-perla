@@ -54,6 +54,13 @@ if (mode === "locked") {
         assert.equal(answer.history, false);
         assert.ok(Object.values(answer.days).every((d) => d.estimated));
     }
+    const regenerated = new Date(Date.now() - 60000).toLocaleString("sv-SE", { timeZone: "Europe/Berlin" }), resin = (capacity) => control(`set=${encodeURIComponent(JSON.stringify({ LastRegenerationColumn1: regenerated, CapacityColumn1_ml_dH: capacity }))}`);
+    await resin(10000000);
+    await until("full resin after a regeneration", 60, async () => (await get("live")).resin === 1);
+    await resin(4500000);
+    const used = await until("used resin", 60, async () => { const w = await get("live"); return w.resin === 0.45 && w; });
+    assert.equal(used.resinLitres, 375);
+    assert.ok(used.nextRegeneration.time > Date.now() && used.nextRegeneration.time < Date.now() + 73 * 3600000, JSON.stringify(used.nextRegeneration));
     await control(`set=${encodeURIComponent(JSON.stringify({ RegenerativLevel: 9, RegenerativRemainingDays: 5, HolidayModeStartTime: 1, ShowError: 1, ActiveErrorIDs: "12", BlendedWaterSinceSetup_l: 200000.5 }))}`);
     await until("changed values, with a decimal", 60, async () => { const w = await get("live"); return w.saltLow && w.holiday === 1 && w.errors === "12"; });
     await control("online=0");

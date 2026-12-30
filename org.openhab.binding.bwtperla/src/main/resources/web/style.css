@@ -29,7 +29,9 @@
 #house .line { stroke: var(--zero); stroke-width: 6; }
 #house .inner { stroke-width: 3.5; opacity: .5; transition: stroke .4s, opacity .4s; }
 #house .resin { fill: var(--card); stroke: var(--soft); stroke-width: 2.5; }
-#house .beads circle { fill: var(--soft); opacity: .35; }
+#house .beads circle { fill: var(--soft); opacity: .35; transition: fill .6s; }
+#house .beads.known circle { opacity: .9; }
+#house .beads.known .used { fill: var(--mixed); }
 #house .store { fill: var(--card); stroke: var(--salt); stroke-width: 2.5; }
 #house .level { fill: var(--salt); }
 #house .basin { fill: var(--card); stroke: var(--muted); stroke-width: 2.5; }
@@ -73,4 +75,4 @@
 [data-layout="flat"] #level { display: none; }
 #services small + p { margin-top: 12px; }
 #services .bad { color: var(--bad); }
-[data-layout="flat"] #services { display: none; }
+[data-layout="flat"] #services, [data-layout="flat"] .figure:nth-child(n+4) { display: none; }
