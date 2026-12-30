@@ -248,6 +248,50 @@ class DeviceTest {
     }
 
     private static List<String> due(Device device, Settings settings, String time) {
-        return WaterService.due(device, settings, ZonedDateTime.parse("2026-12-29T" + time + ":00+01:00[Europe/Berlin]"));
+        return WaterService.due(device, settings, ZonedDateTime.parse("2026-12-29T" + time + ":00+01:00[Europe/Berlin]"), null);
+    }
+
+    @Test
+    void waterWhileNobodyIsAtHomeIsToldEveryThreeHours() {
+        Settings settings = Settings.of(Map.of("notification", "true"));
+        Device device = new Device(storage, history, ZONE);
+        long start = at("2026-12-29T08:00");
+        List<Integer> told = new ArrayList<>();
+        for (int i = 0; i <= 480; i++) { // somebody comes back after 7 hours; a tap is running from the 20th minute on
+            CurrentDataDTO data = data(1000 + Math.max(0, i - 20) * 3, 800, 0, 0);
+            data.regenerativLevel = 80;
+            device.update(data, start + i * MINUTE);
+            if (WaterService.due(device, settings, java.time.Instant.ofEpochMilli(start + i * MINUTE).atZone(ZONE), i < 420).contains("absence")) {
+                told.add(i);
+            }
+        }
+        assertEquals(List.of(21, 201, 381), told);
+        assertEquals(start + 381 * MINUTE, new Device(storage, history, ZONE).absenceNotified(), "known after a restart");
+    }
+
+    @Test
+    void thePartsOfTheWaterFollowTheSettings() {
+        Device device = new Device(storage, history, ZONE);
+        CurrentDataDTO data = data(613_000, 488_500, 0, 0);
+        device.update(data, at("2026-12-10T12:00"));
+        assertEquals(0.8, device.softShareExpected(), 0.01, "without the hardness the mean of all years");
+        data.hardnessInDH = 14;
+        data.hardnessOutDH = 6;
+        assertEquals(0.571, device.softShareExpected(), 0.001);
+        assertNull(device.softShareToday(TODAY));
+        history.add(Kind.WATER, at("2026-12-10T00:01"), 0).add(Kind.WATER, at("2026-12-10T10:00"), 100);
+        history.add(Kind.SOFT, at("2026-12-10T00:01"), 0).add(Kind.SOFT, at("2026-12-10T10:00"), 57);
+        assertEquals(0.57, new Device(storage, history, ZONE).softShareToday(TODAY), 0.001);
+    }
+
+    @Test
+    void howOftenItRegeneratesLately() {
+        for (int d = 1; d <= 9; d++) {
+            history.add(Kind.WATER, at("2026-12-0" + d + "T00:00"), d * 100).add(Kind.REGENERATIONS, at("2026-12-0" + d + "T00:00"), d / 2);
+        }
+        Device device = new Device(storage, history, ZONE);
+        assertNull(device.regenerationDays(TODAY));
+        device.totals.step(TODAY);
+        assertEquals(2, device.regenerationDays(TODAY), 0.3);
     }
 }

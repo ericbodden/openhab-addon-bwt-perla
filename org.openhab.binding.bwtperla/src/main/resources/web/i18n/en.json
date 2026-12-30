@@ -32,7 +32,6 @@
   "saltStock": "Salt",
   "saltLasts": "lasts for about {v} days",
   "regeneration": "Last regeneration",
-  "mix": "{v} % softened, {m} % mixed in",
   "waterTotal": "Water",
   "softened": "Softened",
   "mixedIn": "Mixed in",
@@ -85,5 +84,7 @@
   "warnsFrom": "hint from {v} %",
   "levelIn": "Salt level in %",
   "levelAt": "level {v} %",
-  "levelChart": "Salt level in the chosen period"
+  "levelChart": "Salt level in the chosen period",
+  "softPart": "{v} % softened",
+  "lately": "lately about every {v} days"
 }

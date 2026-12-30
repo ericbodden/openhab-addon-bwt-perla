@@ -104,7 +104,10 @@ public class DashboardResource implements RESTResource {
                 result.put("flow", data.currentFlowrate);
                 result.put("hardnessIn", data.hardnessInDH);
                 result.put("hardnessOut", data.hardnessOutDH);
-                result.put("softShare", Device.round(1 / device.blend(), 1000));
+                Double share = device.softShareToday(today);
+                result.put("softShare", Device.round(share == null ? device.softShareExpected() : share, 1000));
+                result.put("softShareMeasured", share != null);
+                result.put("regenerationDays", device.regenerationDays(today));
                 result.put("saltLevel", data.regenerativLevel);
                 result.put("saltDays", data.regenerativRemainingDays);
                 result.put("saltLow", settings.isSaltLow(data.regenerativLevel));

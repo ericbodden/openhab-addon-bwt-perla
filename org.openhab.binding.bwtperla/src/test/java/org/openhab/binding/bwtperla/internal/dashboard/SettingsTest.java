@@ -23,6 +23,7 @@ class SettingsTest {
         assertFalse(settings.isSaltLow(21));
         assertFalse(Settings.of(Map.of("saltLevel", "0")).isSaltLow(0), "0 switches it off");
         assertFalse(settings.notification());
+        assertEquals("", settings.presenceItem());
     }
 
     @Test

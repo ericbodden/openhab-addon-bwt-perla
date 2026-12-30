@@ -4,3 +4,4 @@ Number:Volume Water_Soft  "Soft"  { channel="bwtperla:device:home:current-data#w
 Number:Mass   Salt_Total  "Salt"  { channel="bwtperla:device:home:current-data#regenerativ-since-setup" }
 Number        Regenerations "Regenerations" { channel="bwtperla:device:home:current-data#regeneration-count-since-setup" }
 Number:Dimensionless Salt_Level "Level" { channel="bwtperla:device:home:current-data#regenerativ-level" }
+Switch Present "Present"

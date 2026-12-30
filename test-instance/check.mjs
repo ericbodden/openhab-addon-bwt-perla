@@ -17,10 +17,11 @@ if (mode === "locked") {
 } else {
     const live = await until("live values", 90, async () => { const w = await get("live"); return w.flow === 420 && w; });
     assert.deepEqual([live.device, live.online, live.hardnessIn, live.hardnessOut, live.saltLevel, live.saltLow], ["bwtperla:device:home", true, 18, 6, 64, false]);
-    assert.ok(live.softShare > 0.6 && live.softShare < 0.9);
+    assert.ok(live.softShare > 0.6 && live.softShare < 0.9, `share ${live.softShare}`);
     const later = await until("fresh values while the page is open", 25, async () => { const w = await get("live"); return w.updated > live.updated && w; });
     assert.ok(later.updated - live.updated < 20000, `${later.updated - live.updated} ms`);
     if (mode === "items") {
+        await until("regenerations", 200, async () => { const w = await get("live"); return w.softShareMeasured && w.regenerationDays >= 1 && w.regenerationDays < 5; });
         const truth = JSON.parse(readFileSync(truthFile)), dates = Object.keys(truth), closed = dates.slice(0, -1);
         const answer = await until("history", 200, async () => { const a = await get("days"); return a.history && !a.reading && closed.every((d) => a.days[d] && !a.days[d].estimated) && a; });
         let worst = 0, sum = 0;
@@ -38,8 +39,8 @@ if (mode === "locked") {
         const description = await fetch(`${base}/rest/config-descriptions/ui:waterdashboard`, { headers: { ...admin, "Accept-Language": "de" } });
         const parameters = (await description.json()).parameters;
         assert.equal(parameters.find((p) => p.name === "saltPrice").label, "Salz je kg");
-        assert.equal(parameters.length, 14);
-        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltLevel: 70, "color.light.soft": "#00786b" }) });
+        assert.equal(parameters.length, 15);
+        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltLevel: 70, presenceItem: "Present", "color.light.soft": "#00786b" }) });
         assert.ok(saved.ok, `settings: ${saved.status} ${await saved.text()}`);
         await until("prices", 20, async () => { const w = await get("live"); return w.prices.water === 4.5 && w.saltLow && w.colors.light.soft === "#00786b"; });
         const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);

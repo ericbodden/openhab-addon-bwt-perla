@@ -32,7 +32,6 @@
   "saltStock": "Salzvorrat",
   "saltLasts": "reicht noch etwa {v} Tage",
   "regeneration": "Letzte Regeneration",
-  "mix": "{v} % enthärtet, {m} % beigemischt",
   "waterTotal": "Wasser gesamt",
   "softened": "Enthärtet",
   "mixedIn": "Beigemischt",
@@ -85,5 +84,7 @@
   "warnsFrom": "Hinweis ab {v} %",
   "levelIn": "Füllstand in %",
   "levelAt": "Füllstand {v} %",
-  "levelChart": "Füllstand des Salzes im gewählten Zeitraum"
+  "levelChart": "Füllstand des Salzes im gewählten Zeitraum",
+  "softPart": "{v} % enthärtet",
+  "lately": "zuletzt etwa alle {v} Tage"
 }

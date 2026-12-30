@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,7 +24,9 @@ import org.openhab.core.config.core.ConfigurableService;
 import org.openhab.core.i18n.LocaleProvider;
 import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.i18n.TranslationProvider;
+import org.openhab.core.items.Item;
 import org.openhab.core.items.ItemRegistry;
+import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.persistence.PersistenceServiceRegistry;
 import org.openhab.core.persistence.registry.PersistenceServiceConfigurationRegistry;
 import org.openhab.core.service.StartLevelService;
@@ -31,6 +34,7 @@ import org.openhab.core.storage.Storage;
 import org.openhab.core.storage.StorageService;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.link.ItemChannelLinkRegistry;
+import org.openhab.core.types.State;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
 import org.osgi.service.component.annotations.Activate;
@@ -75,6 +79,7 @@ public class WaterService implements DeviceListener {
     private final LocaleProvider locale;
     private final TranslationProvider translation;
     private volatile Settings settings;
+    private String missingItem = "";
 
     @Activate
     public WaterService(BundleContext context, Map<String, @Nullable Object> config,
@@ -199,8 +204,24 @@ public class WaterService implements DeviceListener {
 
     // ---- notifications ----
 
-    /** Which notifications are due now; they are only due once */
-    static List<String> due(Device device, Settings settings, ZonedDateTime now) {
+    /** @return whether nobody is at home, null if this is not known */
+    private @Nullable Boolean away() {
+        String name = settings.presenceItem();
+        Item item = name.isEmpty() ? null : items.get(name);
+        if (!name.isEmpty() && item == null && !name.equals(missingItem)) {
+            logger.warn("The item '{}' for the presence does not exist, so there are no notifications about water while nobody is at home", name);
+        }
+        missingItem = item == null ? name : "";
+        return item == null ? null : isAway(item.getState());
+    }
+
+    static @Nullable Boolean isAway(State state) {
+        OnOffType present = state.as(OnOffType.class);
+        return present == null ? null : (Boolean) (present == OnOffType.OFF);
+    }
+
+    /** Which notifications are due now; those about running water and salt are only due once */
+    static List<String> due(Device device, Settings settings, ZonedDateTime now, @Nullable Boolean away) {
         synchronized (device) {
             CurrentDataDTO data = device.current;
             if (data == null) {
@@ -218,22 +239,39 @@ public class WaterService implements DeviceListener {
             } else if (level > settings.saltLevel() + 5) {
                 device.setSaltNotified(false);
             }
-            return tellRunning && tellSalt ? List.of("running", "salt")
-                    : tellRunning ? List.of("running") : tellSalt ? List.of("salt") : List.of();
+            long millis = now.toInstant().toEpochMilli();
+            boolean tellAbsence = device.absence.isDue(millis, away,
+                    Device.valuesOf(data).getOrDefault(Kind.WATER, 0.0), device.absenceNotified());
+            if (tellAbsence) {
+                device.setAbsenceNotified(millis);
+            }
+            List<String> due = new ArrayList<>();
+            if (tellAbsence) {
+                due.add("absence");
+            }
+            if (tellRunning) {
+                due.add("running");
+            }
+            if (tellSalt) {
+                due.add("salt");
+            }
+            return due;
         }
     }
 
     private void notify(Device device) {
-        for (String what : due(device, settings, ZonedDateTime.now(zone()))) {
+        for (String what : due(device, settings, ZonedDateTime.now(zone()), away())) {
             CurrentDataDTO data = device.current;
             if (data == null) {
                 return;
             }
             long hours = Math.max(1, Math.round((System.currentTimeMillis() - device.flow.since()) / 3_600_000.0));
-            String message = "running".equals(what)
-                    ? text(what, String.valueOf(hours), String.valueOf(Math.round(device.flow.litres())))
-                    : text(what, String.valueOf(Math.round(data.regenerativLevel)),
-                            String.valueOf(Math.round(data.regenerativRemainingDays)));
+            String message = switch (what) {
+                case "absence" -> text(what, String.valueOf(Math.round(device.absence.litres())));
+                case "running" -> text(what, String.valueOf(hours), String.valueOf(Math.round(device.flow.litres())));
+                default -> text(what, String.valueOf(Math.round(data.regenerativLevel)),
+                        String.valueOf(Math.round(data.regenerativRemainingDays)));
+            };
             Class<?> action = CloudConnector.find(context);
             if (action == null) {
                 logger.warn("Notifications need the openHAB Cloud Connector. Install it in the add-on store or switch the notifications off.");

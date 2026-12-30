@@ -102,8 +102,8 @@ export const ago = (time, now = Date.now()) => {
 export const keyFigures = (el, w, cost, money) => {
     const row = (color, name, value, share, small, mark) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i>${mark > 0 ? `<u${share > mark ? ' class="over"' : ""} style="left:${Math.min(100, mark)}%"></u>` : ""}</div><small>${small}</small></div>`;
     const today = w.today, used = today?.water ?? null;
-    const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
+    const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", w.softShareMeasured ? t("softPart", { v: num(Math.round(100 * w.softShare), 0) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
-        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(Math.round(100 * w.softShare), 0), m: num(100 - Math.round(100 * w.softShare), 0) }) : ""}</small></div>`;
+        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${known(w.regenerationDays) ? t("lately", { v: num(w.regenerationDays, 1) }) : ""}</small></div>`;
 };

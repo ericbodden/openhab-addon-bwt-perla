@@ -111,14 +111,17 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Hint if the salt level is this low (%), 0 for never | `saltLevel` | 20 |
 | Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 | Send the hints as notifications | `notification` | off |
+| Item that is OFF while nobody is at home, for a notification if water is used then | `presenceItem` | none |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
 
 Notifications need the _openHAB Cloud Connector_ and the openHAB app.
 
+With `notification` switched on and a `presenceItem`, a switch or a group of switches, you are told if water is used while the item is OFF: at least two litres, not counting the first five minutes after leaving, and at most one notification every three hours. A washing machine or an irrigation behind the device counts as well.
+
 ### Good to know
 
 - Only water that runs through the device is counted. A garden tap in front of it is missing, in the costs as well.
-- The hint about running water is no protection against leaks. It appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
+- The hints about running water, also while nobody is at home, are no protection against leaks. The first one appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
 - "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.
 - The page needs a login if openHAB does. It never shows the address or the login code of the device.
 - Parameters of the address: `view=live|history`, `period=week|month|year|total`, `date=YYYY-MM-DD`, `aspect=water|salt`, `theme=light|dark`, `lang=de|en`, `device=<UID of the thing>` if you have several, `demo=1` for sample data.

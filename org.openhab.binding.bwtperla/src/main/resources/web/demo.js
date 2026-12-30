@@ -21,7 +21,7 @@ export const demo = async (name, query) => {
     }
     const now = Date.now(), all = new URLSearchParams(location.search).get("alerts") === "1", values = day(today());
     return {
-        ...about(), online: true, updated: now, today: values, usual: 348, flow: Math.floor(now / 20000) % 4 === 3 ? 0 : 420, hardnessIn: 18, hardnessOut: 6, softShare: 0.765,
+        ...about(), online: true, updated: now, today: values, usual: 348, flow: Math.floor(now / 20000) % 4 === 3 ? 0 : 420, hardnessIn: 18, hardnessOut: 6, softShare: 0.765, softShareMeasured: true, regenerationDays: 1.4,
         saltLevel: all ? 9 : 64, saltDays: all ? 8 : 71, saltLow: all, saltThreshold: 20, lastRegeneration: now - 20 * 3600000, holiday: all ? Math.round(now / 1000) + 5 * 86400 : 0,
         errors: all ? "12" : "", problem: all ? 1 : 0, outOfService: false, ...(all ? { running: { since: now - 3 * 3600000, litres: 62 } } : {})
     };

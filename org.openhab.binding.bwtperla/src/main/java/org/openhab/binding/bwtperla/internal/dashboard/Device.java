@@ -24,6 +24,10 @@ import org.openhab.core.storage.Storage;
 class Device {
     private static final long TODAY_VALID = 60_000;
     private static final String SALT_NOTIFIED = "saltNotified";
+    private static final String ABSENCE_NOTIFIED = "absenceNotified";
+    /** With less water today its parts are too inaccurate, as the device counts whole litres */
+    private static final double ENOUGH = 20;
+    private static final int RECENT_DAYS = 14;
 
     private record Today(LocalDate date, long time, WaterBook.@Nullable Day day) {
     }
@@ -31,6 +35,7 @@ class Device {
     final DayTotals totals;
     final CounterHistory history;
     final ContinuousFlow flow = new ContinuousFlow();
+    final Absence absence = new Absence();
     @Nullable
     CurrentDataDTO current;
     /** when the last answer came, 0 if there was none yet */
@@ -77,6 +82,16 @@ class Device {
         if (notified != isSaltNotified()) {
             storage.put(SALT_NOTIFIED, String.valueOf(notified));
         }
+    }
+
+    /** @return time of the last notification about water while nobody was at home, 0 if there was none */
+    long absenceNotified() {
+        String time = storage.get(ABSENCE_NOTIFIED);
+        return time != null && time.matches("\\d{1,18}") ? Long.parseLong(time) : 0;
+    }
+
+    void setAbsenceNotified(long time) {
+        storage.put(ABSENCE_NOTIFIED, String.valueOf(time));
     }
 
     static Map<Kind, Double> valuesOf(CurrentDataDTO data) {
@@ -132,6 +147,37 @@ class Device {
         CurrentDataDTO data = current;
         return data == null || data.waterSinceSetup <= 0 || data.blendedWaterSinceSetup <= 0 ? 1
                 : Math.min(4, Math.max(1, data.blendedWaterSinceSetup / data.waterSinceSetup));
+    }
+
+    /** @return softened part of the water of today, null if it is not known or if there was too little water */
+    synchronized @Nullable Double softShareToday(LocalDate today) {
+        WaterBook.Day day = today(today);
+        if (day == null) {
+            return null;
+        }
+        Double water = day.water, soft = day.soft;
+        return water == null || soft == null || water < ENOUGH ? null : (Double) Math.min(1, soft / water);
+    }
+
+    /** @return softened part of the water that is needed for the hardness set at the device */
+    synchronized double softShareExpected() {
+        CurrentDataDTO data = current;
+        return data == null || data.hardnessInDH <= 0 || data.hardnessOutDH < 0 || data.hardnessOutDH > data.hardnessInDH ? 1 / blend()
+                : 1 - (double) data.hardnessOutDH / data.hardnessInDH;
+    }
+
+    /** @return days between two regenerations lately, null if there were fewer than two */
+    synchronized @Nullable Double regenerationDays(LocalDate today) {
+        int days = 0;
+        double count = 0;
+        for (WaterBook.Day day : totals.closed().tailMap(today.minusDays(RECENT_DAYS), true).values()) {
+            Double regenerations = day.regenerations;
+            if (regenerations != null) {
+                days++;
+                count += regenerations;
+            }
+        }
+        return count < 1.5 ? null : (Double) round(days / count, 10);
     }
 
     /** The consumption so far; calculated at most once a minute */
