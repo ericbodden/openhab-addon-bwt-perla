@@ -1,6 +1,6 @@
 # BWT Perla for openHAB, with Water Dashboard
 
-<img align="right" src="doc/live.png" alt="The Water Dashboard with sample data: a house with flowing water, water today, salt and last regeneration" width="250">
+<img align="right" src="doc/tour.gif" alt="Tour of the Water Dashboard with sample data: water flowing through the house, months and years, salt and hints" width="286">
 
 Connects **BWT Perla** and **Rondomat Duo** water softeners to openHAB, using the local interface of the device. No cloud, read-only.
 
@@ -12,9 +12,9 @@ Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, 
 - **Costs** of water, wastewater and salt, if you enter your prices.
 - English and German, light and dark, for phones, tablets and computers.
 
-| Water in a year | Salt in a year |
-|---|---|
-| ![Bars with softened and mixed-in water per month](doc/year.png) | ![Bars with the salt per month, below them the salt level](doc/salt.png) |
+| Now | Water in a year | Salt in a year |
+|---|---|---|
+| ![House with flowing water, water today, salt and last regeneration](doc/live.png) | ![Bars with softened and mixed-in water per month](doc/year.png) | ![Bars with the salt per month, below them the salt level](doc/salt.png) |
 
 _All pictures show sample data._
 
