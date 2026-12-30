@@ -26,7 +26,7 @@ import com.google.gson.reflect.TypeToken;
 @NonNullByDefault
 class DayTotals {
     /** Raise it when the calculation changes, then all days are calculated again. */
-    private static final int CALCULATION = 1;
+    private static final int CALCULATION = 2;
     private static final String PROGRESS = "progress";
     private static final long DAY = 24 * 60 * 60_000L;
     private static final int MONTHS = 240;
@@ -166,6 +166,7 @@ class DayTotals {
         result.soft = round(day.soft);
         result.salt = round(day.salt);
         result.regenerations = round(day.regenerations);
+        result.level = round(day.level);
         result.estimated = day.estimated;
         return result;
     }
@@ -174,7 +175,7 @@ class DayTotals {
         return value == null ? null : (Double) (Math.round(value * 1000) / 1000.0);
     }
 
-    /** A single day with its half hours, null if nothing is known */
+    /** A single day, null if nothing is known */
     WaterBook.@Nullable Day day(LocalDate date) {
         return calculate(date, date.plusDays(1)).days().get(date);
     }
@@ -200,7 +201,13 @@ class DayTotals {
     private Calculated calculate(LocalDate from, LocalDate to) {
         WaterBook book = new WaterBook(zone);
         long last = 0;
+        for (Sample s : history.read(Kind.LEVEL, start(from), start(to))) {
+            book.level(s.time(), s.value());
+        }
         for (Kind kind : Kind.values()) {
+            if (kind == Kind.LEVEL) {
+                continue;
+            }
             CounterTrack track = new CounterTrack(kind);
             List<Sample> samples = around(kind, start(from), start(to));
             for (Sample s : samples) {

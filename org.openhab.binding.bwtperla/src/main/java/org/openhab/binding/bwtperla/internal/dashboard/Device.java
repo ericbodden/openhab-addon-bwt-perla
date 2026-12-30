@@ -89,17 +89,6 @@ class Device {
         return values;
     }
 
-    static double @Nullable [] rounded(double @Nullable [] slots) {
-        if (slots == null) {
-            return null;
-        }
-        double[] result = new double[slots.length];
-        for (int i = 0; i < slots.length; i++) {
-            result[i] = round(slots[i], 100);
-        }
-        return result;
-    }
-
     static double round(double value, double steps) {
         return Math.round(value * steps) / steps;
     }
@@ -200,19 +189,12 @@ class Device {
         result.put("soft", soft == null ? null : round(Math.min(soft, all), 10));
         result.put("salt", salt == null ? null : round(salt, 1));
         result.put("regenerations", regenerations == null ? null : round(regenerations, 100));
+        if (day.level != null) {
+            result.put("level", round(day.level, 1));
+        }
         if (day.estimated) {
             result.put("estimated", true);
         }
-        return result;
-    }
-
-    synchronized Map<String, @Nullable Object> day(LocalDate date, LocalDate today) {
-        Map<String, @Nullable Object> result = new LinkedHashMap<>();
-        WaterBook.Day day = date.isAfter(today) ? null : date.equals(today) ? today(today) : totals.day(date);
-        WaterBook.Day closed = totals.closed().get(date); // more exact for old days
-        result.put("values", closed != null ? answer(closed) : day != null ? answer(day) : knownDays(today).get(date));
-        result.put("water", day == null ? null : rounded(day.waterSlots));
-        result.put("soft", day == null ? null : rounded(day.softSlots));
         return result;
     }
 

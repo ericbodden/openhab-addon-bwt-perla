@@ -49,8 +49,8 @@ case $MODE in
 items)
     wait_for 60 sh -c "docker exec $NAME /openhab/runtime/bin/client -p habopen 'openhab:users add admin admin administrator' | grep -qiE 'created|added|exist'"
     node check.mjs items $B "$WORK/history/truth.json"
-    node shots.mjs $B "$REPORT" 'items-live=lang=de&theme=light@360' 'items-day=period=day&lang=de&theme=dark@400' 'items-month=period=month&lang=en@400' \
-        'demo-live=demo=1&lang=de&theme=light@400' 'demo-live-dark=demo=1&lang=en&theme=dark@360' 'demo-alerts=demo=1&alerts=1&lang=de&theme=light@360' 'demo-day=demo=1&period=day&lang=de&theme=light@400' \
+    node shots.mjs $B "$REPORT" 'items-live=lang=de&theme=light@360' 'items-salt=period=total&aspect=salt&lang=de&theme=dark@400' 'items-month=period=month&lang=en@400' \
+        'demo-live=demo=1&lang=de&theme=light@400' 'demo-live-dark=demo=1&lang=en&theme=dark@360' 'demo-alerts=demo=1&alerts=1&lang=de&theme=light@360' 'demo-salt-dark=demo=1&period=month&aspect=salt&lang=de&theme=dark@360' 'demo-wide-salt=demo=1&period=year&aspect=salt&lang=de&theme=dark@1200' \
         'demo-week=demo=1&period=week&lang=de&theme=light@400@#bars,0.5,0.4' 'demo-month=demo=1&period=month&lang=en&theme=dark@400' 'demo-year=demo=1&period=year&lang=de&theme=light@400' \
         'demo-salt=demo=1&period=year&aspect=salt&lang=de&theme=light@400' 'demo-total=demo=1&period=total&lang=en&theme=light@360' 'demo-wide=demo=1&lang=de&theme=light@1200' 'demo-wide-year=demo=1&period=year&lang=de&theme=dark@1200' ;;
 bare)

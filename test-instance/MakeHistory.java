@@ -21,10 +21,10 @@ public class MakeHistory {
         Files.createDirectories(out);
         ZoneId zone = ZoneId.of(args[2]);
         long begin = LocalDate.now(zone).minusDays(Integer.parseInt(args[1])).atStartOfDay(zone).toEpochSecond(), end = Instant.now().getEpochSecond() / 60 * 60;
-        String[] names = { "Water_Total", "Water_Soft", "Salt_Total", "Regenerations" };
-        double[] factor = { 1, 0.001, 0.001, 1 };
-        RrdDb[] files = new RrdDb[4];
-        for (int i = 0; i < 4; i++) {
+        String[] names = { "Water_Total", "Water_Soft", "Salt_Total", "Regenerations", "Salt_Level" };
+        double[] factor = { 1, 0.001, 0.001, 1, 0.01 };
+        RrdDb[] files = new RrdDb[5];
+        for (int i = 0; i < 5; i++) {
             RrdDef def = new RrdDef(names[i], begin - 1, 10);
             def.addDatasource("state", DsType.GAUGE, 600, Double.NaN, Double.NaN);
             ConsolFun f = i == 3 ? ConsolFun.LAST : ConsolFun.AVERAGE; // as openHAB does without and with a unit
@@ -34,14 +34,14 @@ public class MakeHistory {
             files[i] = RrdDb.getBuilder().setRrdDef(def).setBackendFactory(new RrdMemoryBackendFactory()).build();
         }
         Random random = new Random(7);
-        double[] total = { 100_000, 78_000, 60_000, 200 };
+        double[] total = { 100_000, 78_000, 60_000, 200, 100 };
         TreeMap<LocalDate, double[]> days = new TreeMap<>();
         double sinceRegeneration = 0;
         int running = 0;
         for (long t = begin; t <= end; t += 60) {
             var local = Instant.ofEpochSecond(t).atZone(zone);
             int hour = local.getHour();
-            double[] rise = new double[4];
+            double[] rise = new double[5];
             running = running > 0 ? running - 1 : random.nextDouble() < (hour < 6 ? 0.0005 : hour < 9 || hour > 17 ? 0.03 : 0.012) ? 1 + random.nextInt(7) : 0;
             if (running > 0) {
                 rise[0] = 7;
@@ -53,16 +53,16 @@ public class MakeHistory {
                 rise[3] = 1;
                 sinceRegeneration = 0;
             }
-            double[] day = days.computeIfAbsent(local.toLocalDate(), d -> new double[4]);
-            for (int i = 0; i < 4; i++) {
-                total[i] += rise[i];
-                day[i] += rise[i];
+            double[] day = days.computeIfAbsent(local.toLocalDate(), d -> new double[5]);
+            for (int i = 0; i < 5; i++) {
+                total[i] = i == 4 ? 100 - (days.size() % 50) * 1.6 : total[i] + rise[i];
+                day[i] = i == 4 ? total[i] : day[i] + rise[i];
                 Sample sample = files[i].createSample(t);
                 sample.setValue(0, total[i] * factor[i]);
                 sample.update();
             }
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             Files.write(out.resolve(names[i] + ".rrd"), files[i].getBytes());
         }
         StringBuilder json = new StringBuilder("{");

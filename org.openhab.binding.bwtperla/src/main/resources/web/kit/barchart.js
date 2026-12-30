@@ -23,7 +23,7 @@ export const axis = (min, max, target = 5) => {
     return { min: u, max: o, step, values };
 };
 
-/** Stacked bars for week, month, year and total. */
+/** Stacked bars for week, month, year and total. normal: height in portrait; extra: space needed below it on a tablet */
 export class BarChart {
     constructor(el, onSelect) {
         Object.assign(this, { el, onSelect, list: null, selected: null, opacity: {}, off: new Set() });
@@ -82,7 +82,7 @@ export class BarChart {
     draw() {
         const flat = layout() === "flat", b = this.width, top = flat ? 24 : 34, below = flat ? 20 : 28;
         this.room = this.el.clientHeight;
-        const height = flat ? Math.max(60, this.room - top - below) : heightFor(this.el, 290, 62);
+        const height = flat ? Math.max(60, this.room - top - below) : heightFor(this.el, this.normal ?? 290, 62, 84 + (this.extra ?? 0));
         const bottom = top + height, h = bottom + below, end = b - 12, labelsAt = bottom + (flat ? 15 : 20);
         const peak = Math.max(...this.axisNow.values);
         this.left = peak >= 10000 ? 62 : peak >= 1000 ? 50 : 38;

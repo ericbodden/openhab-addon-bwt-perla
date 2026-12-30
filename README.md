@@ -2,7 +2,7 @@
 
 An OpenHAB 5.x binding for **BWT Perla** and **Rondomat Duo** water softeners. It communicates with the device's local REST API to expose real-time status, water consumption statistics, and device diagnostics as OpenHAB channels.
 
-It also brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, from a single day up to all years. See [Water Dashboard](#water-dashboard).
+It also brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, per day, month and year. See [Water Dashboard](#water-dashboard).
 
 ## Supported Devices
 
@@ -70,13 +70,13 @@ Thing bwtperla:device:mysoftener "Water Softener" [ hostname="192.168.1.100", pa
 Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `/waterdashboard/index.html`. It is available in English and German, follows the light or dark mode of openHAB, and works on phones, tablets and computers.
 
 - **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
-- **History:** water per half hour, day, month and year, softened and mixed in; salt, salt per m³ and regenerations.
+- **History:** water per day, month and year, softened and mixed in; salt, salt per m³, regenerations and the salt level.
 - **Hints:** running water, low salt, problems reported by the device, holiday mode (the device shuts off the water until it is switched off there).
 - **Costs**, if you enter prices, and **notifications**, if you switch them on.
 
 ### History
 
-The history needs four items and a persistence service that can be queried for a period, such as rrd4j, InfluxDB or JDBC. MapDB only keeps the latest value and is not sufficient. Values stored before the installation are used, too.
+The history needs five items and a persistence service that can be queried for a period, such as rrd4j, InfluxDB or JDBC. MapDB only keeps the latest value and is not sufficient. Values stored before the installation are used, too.
 
 | Channel | Needed for |
 |---|---|
@@ -84,12 +84,14 @@ The history needs four items and a persistence service that can be queried for a
 | `current-data#water-since-setup` | softened and mixed-in part |
 | `current-data#regenerativ-since-setup` | salt |
 | `current-data#regeneration-count-since-setup` | regenerations |
+| `current-data#regenerativ-level` | salt level |
 
 ```java
 Number:Volume Water_Total   "Water"         { channel="bwtperla:device:mysoftener:current-data#blended-water-since-setup", unit="l" }
 Number:Volume Water_Soft    "Softened"      { channel="bwtperla:device:mysoftener:current-data#water-since-setup", unit="l" }
 Number:Mass   Salt_Total    "Salt"          { channel="bwtperla:device:mysoftener:current-data#regenerativ-since-setup", unit="g" }
 Number        Regenerations "Regenerations" { channel="bwtperla:device:mysoftener:current-data#regeneration-count-since-setup" }
+Number:Dimensionless Salt_Level "Salt level" { channel="bwtperla:device:mysoftener:current-data#regenerativ-level", unit="%" }
 ```
 
 If your items already have a history, do not change their unit.
@@ -119,7 +121,7 @@ Notifications need the _openHAB Cloud Connector_ and the openHAB app.
 - The hint about running water is no protection against leaks. It appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
 - "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.
 - The page needs a login if openHAB does. It never shows the address or the login code of the device.
-- Parameters of the address: `view=live|history`, `period=day|week|month|year|total`, `date=YYYY-MM-DD`, `aspect=water|salt`, `theme=light|dark`, `lang=de|en`, `device=<UID of the thing>` if you have several, `demo=1` for sample data.
+- Parameters of the address: `view=live|history`, `period=week|month|year|total`, `date=YYYY-MM-DD`, `aspect=water|salt`, `theme=light|dark`, `lang=de|en`, `device=<UID of the thing>` if you have several, `demo=1` for sample data.
 
 ## Channels
 

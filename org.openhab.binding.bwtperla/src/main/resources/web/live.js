@@ -1,6 +1,6 @@
 // View "Now": a drawn section through a house. Water comes in from the street; one part runs through the resin, one part past it.
 import { alerts } from "./data.js";
-import { formatDay, num, t } from "./kit/i18n.js";
+import { language, num, t } from "./kit/i18n.js";
 
 const LINES = {
     in: { d: "M0,262H112", color: "mixed", length: 112 },
@@ -59,7 +59,8 @@ export const drawHouse = (el, w) => {
     f(".level").setAttribute("height", h.toFixed(1));
     f(".level").setAttribute("y", (249 - h).toFixed(1));
     const mark = (249 - 0.4 * (w.saltThreshold || 0)).toFixed(1); // same scale as the level
-    f(".mark").setAttribute("d", w.saltThreshold > 0 ? `M198,${mark}H244` : "");
+    f(".mark").setAttribute("d", w.saltThreshold > 0 ? `M204,${mark}H238` : "");
+    f(".mark").classList.toggle("over", w.saltLevel > w.saltThreshold);
     f("svg").classList.toggle("flowing", flow > 0);
     const amounts = { in: flow, soft: flow * share, mixed: flow * (1 - share), out: flow };
     const state = (el.pulses ||= {}), time = f("svg").getCurrentTime();
@@ -91,17 +92,18 @@ export const showAlerts = (el, w, zone) => {
     }));
 };
 
-const ago = (time, zone) => {
-    const day = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(x)), clock = new Date(time).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit", timeZone: zone });
-    const days = Math.round((Date.parse(day(Date.now())) - Date.parse(day(time))) / 86400000);
-    return days === 0 ? t("todayAt", { time: clock }) : days === 1 ? t("yesterdayAt", { time: clock }) : formatDay(day(time), { day: "numeric", month: "long" });
+/** Like "2 days ago" */
+export const ago = (time, now = Date.now()) => {
+    const minutes = Math.max(1, Math.round((now - time) / 60000)), hours = Math.round(minutes / 60), days = Math.round(minutes / 1440);
+    const [value, unit] = minutes < 60 ? [minutes, "minute"] : hours < 36 ? [hours, "hour"] : [days, "day"];
+    return new Intl.RelativeTimeFormat(language(), { numeric: "always" }).format(-value, unit);
 };
 
-export const keyFigures = (el, w, zone, cost, money) => {
-    const row = (color, name, value, share, small, mark) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i>${mark > 0 ? `<u style="left:${Math.min(100, mark)}%"></u>` : ""}</div><small>${small}</small></div>`;
+export const keyFigures = (el, w, cost, money) => {
+    const row = (color, name, value, share, small, mark) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i>${mark > 0 ? `<u${share > mark ? ' class="over"' : ""} style="left:${Math.min(100, mark)}%"></u>` : ""}</div><small>${small}</small></div>`;
     const today = w.today, used = today?.water ?? null;
     const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
-        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration, zone) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(Math.round(100 * w.softShare), 0), m: num(100 - Math.round(100 * w.softShare), 0) }) : ""}</small></div>`;
+        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(Math.round(100 * w.softShare), 0), m: num(100 - Math.round(100 * w.softShare), 0) }) : ""}</small></div>`;
 };

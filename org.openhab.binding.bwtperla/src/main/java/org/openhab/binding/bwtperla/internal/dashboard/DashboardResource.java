@@ -1,7 +1,6 @@
 package org.openhab.binding.bwtperla.internal.dashboard;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,24 +121,6 @@ public class DashboardResource implements RESTResource {
         });
     }
 
-    /** Water per half hour of a day (YYYY-MM-DD) in the time zone of openHAB */
-    @GET
-    @RolesAllowed({ Role.USER, Role.ADMIN })
-    @Path("/day")
-    public Response day(@QueryParam("device") @Nullable String id, @QueryParam("date") @Nullable String date) {
-        LocalDate day;
-        try {
-            day = date == null ? water.currentDate() : LocalDate.parse(date);
-        } catch (DateTimeParseException e) {
-            return Response.status(Status.BAD_REQUEST).entity(Map.of("error", "date must be YYYY-MM-DD")).build();
-        }
-        return answer(id, (connected, result) -> {
-            result.put("date", day.toString());
-            result.putAll(connected.device().day(day, water.currentDate()));
-            result.put("history", connected.device().history.source(Kind.WATER) != null);
-        });
-    }
-
     /** All days, and what the counters of the device show */
     @GET
     @RolesAllowed({ Role.USER, Role.ADMIN })
@@ -153,6 +134,7 @@ public class DashboardResource implements RESTResource {
             result.put("history", device.history.source(Kind.WATER) != null);
             result.put("days", device.days(today));
             result.put("months", device.months(today));
+            result.put("saltThreshold", water.settings().saltLevel());
             CurrentDataDTO data = device.current;
             if (data != null) {
                 Map<String, Object> total = new LinkedHashMap<>();

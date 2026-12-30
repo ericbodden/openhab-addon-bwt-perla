@@ -70,12 +70,12 @@
 		<parameter name="color.dark.mixed" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
 			<context>color</context>
 			<label>Mixed In (Dark Theme)</label>
-			<default>#b89b00</default>
+			<default>#96e5ff</default>
 		</parameter>
 		<parameter name="color.dark.salt" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
 			<context>color</context>
 			<label>Salt (Dark Theme)</label>
-			<default>#a06ad8</default>
+			<default>#ffe75e</default>
 		</parameter>
 		<parameter name="notification" type="boolean" groupName="notification">
 			<label>Send Notifications</label>

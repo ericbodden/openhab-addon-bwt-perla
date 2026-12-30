@@ -47,6 +47,8 @@ class SettingsTest {
         assertEquals(612798, ItemHistory.value(new QuantityType<>("612.798 m³"), Kind.WATER), 1e-6);
         assertEquals(448257, ItemHistory.value(new QuantityType<>("448.257 kg"), Kind.SALT), 1e-6);
         assertEquals(1366, ItemHistory.value(new DecimalType(1366), Kind.REGENERATIONS));
+        assertEquals(37, ItemHistory.value(new QuantityType<>("0.37"), Kind.LEVEL), 1e-9);
+        assertEquals(37, ItemHistory.value(new QuantityType<>("37 %"), Kind.LEVEL), 1e-9);
         assertNull(ItemHistory.value(new StringType("x"), Kind.WATER));
         assertNull(ItemHistory.value(new QuantityType<>("5 °C"), Kind.WATER));
     }

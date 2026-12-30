@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -90,9 +89,7 @@ class DeviceTest {
             assertFalse(d.estimated);
         });
         assertEquals(java.util.Set.of("2026-11", "2026-12", "progress"), storage.map.keySet());
-        assertTrue(storage.map.values().stream().noneMatch(v -> v.contains("Slots")), "curves stay in the persistence service");
         assertEquals(48, day(totals, "2026-12-10").water, 1e-9);
-        assertEquals(2, day(totals, "2026-12-09").waterSlots[20], 1e-9);
 
         int written = storage.written, queries = history.queries;
         DayTotals later = totals(); // after a restart
@@ -129,7 +126,6 @@ class DeviceTest {
         WaterBook.Day second = day(totals(), "2026-12-09");
         assertEquals(240.0 * 241 / 480, second.water, 1e-6);
         assertTrue(second.estimated);
-        assertNull(second.waterSlots, "nobody knows when it was used");
     }
 
     @Test
@@ -139,6 +135,17 @@ class DeviceTest {
         }
         history.add(Kind.WATER, at("2026-12-08T20:00"), 1600).add(Kind.WATER, at("2026-12-08T20:01"), 1601);
         assertEquals(601, day(totals(), "2026-12-08").water, 1e-6);
+    }
+
+    @Test
+    void theSaltLevelIsThatOfTheEndOfTheDay() {
+        history.add(Kind.WATER, at("2026-12-07T00:00"), 0).add(Kind.WATER, at("2026-12-10T00:01"), 30);
+        history.add(Kind.LEVEL, at("2026-12-07T08:00"), 22).add(Kind.LEVEL, at("2026-12-07T20:00"), 97)
+                .add(Kind.LEVEL, at("2026-12-09T20:00"), 95);
+        DayTotals totals = totals();
+        totals.step(TODAY);
+        assertEquals(java.util.Arrays.asList(97.0, null, 95.0), totals.closed().values().stream().map(d -> d.level).toList());
+        assertEquals(java.util.Arrays.asList(97.0, null, 95.0), totals().closed().values().stream().map(d -> d.level).toList());
     }
 
     @Test
@@ -183,7 +190,6 @@ class DeviceTest {
             assertEquals(1, book.days.size());
             WaterBook.Day day = book.days.get(LocalDate.parse(date));
             assertEquals((to - from) / (30.0 * MINUTE), day.water, 1e-9);
-            assertEquals(day.water, Arrays.stream(day.waterSlots).sum(), 1e-9);
         }
     }
 

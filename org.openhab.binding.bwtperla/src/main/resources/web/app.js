@@ -1,4 +1,4 @@
-// Control. Parameters: ?demo=1, ?theme=light|dark, ?lang=de|en, ?view=live|history, ?period=day|week|month|year|total, ?date=YYYY-MM-DD,
+// Control. Parameters: ?demo=1, ?theme=light|dark, ?lang=de|en, ?view=live|history, ?period=week|month|year|total, ?date=YYYY-MM-DD,
 // ?aspect=water|salt, ?device=<UID of the thing>
 import * as D from "./data.js";
 import { demo } from "./demo.js";
@@ -6,6 +6,7 @@ import { getJson } from "./kit/auth.js";
 import { BarChart } from "./kit/barchart.js";
 import { formatDay, formatDays, language, load as loadTexts, num, t, weekStart } from "./kit/i18n.js";
 import * as P from "./kit/periods.js";
+import { drawLevel } from "./level.js";
 import { drawHouse, keyFigures, litres, sentence, showAlerts } from "./live.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,13 +29,12 @@ let zone = Intl.DateTimeFormat().resolvedOptions().timeZone; // replaced by the 
 const today = () => P.dayOf(Date.now(), zone);
 const firstDay = weekStart();
 let view = choice("view", ["live", "history"], parameter.has("period") || parameter.has("date") ? "history" : "live");
-let period = choice("period", P.PERIODS, "day");
+let period = choice("period", D.PERIODS, "week");
 let date = P.isDay(parameter.get("date")) ? parameter.get("date") : today();
 let aspect = choice("aspect", ["water", "salt"], "water"), prices = null, request = 0, state = null, lastLive = null;
 const startOf = (d, n = 0) => P.startOf(period, d, n, firstDay);
-const shownAspect = () => (period === "day" ? "water" : aspect); // salt is used at the regeneration, half hours make no sense
 const PARTS = { water: [{ field: "soft", color: "soft" }, { field: "mixed", color: "mixed" }], salt: [{ field: "salt", color: "salt" }] };
-const parts = () => PARTS[shownAspect()];
+const parts = () => PARTS[aspect];
 const money = (v) => new Intl.NumberFormat(language(), { style: "currency", currency: prices.currency }).format(v);
 
 const say = (text, link) => {
@@ -80,28 +80,28 @@ const tile = (color, on, onClick) => {
 let tiles = {};
 const buildTiles = () => {
     $("legend").replaceChildren();
-    tiles = { sum: tile(shownAspect() === "salt" ? "salt" : null, true) };
-    if (shownAspect() === "water") parts().forEach((p) => { tiles[p.field] = tile(p.color, !chart.off.has(p.field), () => { chart.toggle(p.field); return !chart.off.has(p.field); }); });
+    tiles = { sum: tile(aspect === "salt" ? "salt" : null, true) };
+    if (aspect === "water") parts().forEach((p) => { tiles[p.field] = tile(p.color, !chart.off.has(p.field), () => { chart.toggle(p.field); return !chart.off.has(p.field); }); });
     else { tiles.perCubic = tile(null, true); tiles.regenerations = tile(null, true); }
     tiles.last = tile(null, true);
 };
 const kg = (v) => `${num(v, v < 10 ? 2 : 1)} kg`;
 const fillTiles = (v, whole) => {
-    if (!v.days && v.slot === undefined) { // nothing is known, which is not the same as nothing used
-        const names = shownAspect() === "water" ? { sum: "waterTotal", soft: "softened", mixed: "mixedIn", last: "salt" } : { sum: "saltTotal", perCubic: "perCubic", regenerations: "regenerations", last: "waterTotal" };
+    if (!v.days) { // nothing is known, which is not the same as nothing used
+        const names = aspect === "water" ? { sum: "waterTotal", soft: "softened", mixed: "mixedIn", last: "salt" } : { sum: "saltTotal", perCubic: "perCubic", regenerations: "regenerations", last: "waterTotal" };
         Object.entries(names).forEach(([k, name]) => tiles[k](t(name), "–"));
         return;
     }
     const percent = (x) => (v.water > 0 ? `${num((x / v.water) * 100, 0)} %` : ""), cost = D.costs(v, prices);
     const perDay = whole && v.days > 1 ? t("perDay", { v: litres(v.water / v.days) }) : "", salt = v.partial && !v.salt ? "–" : `${v.partial ? "≥ " : ""}${kg(v.salt)}`;
-    if (shownAspect() === "water") {
+    if (aspect === "water") {
         tiles.sum(t("waterTotal"), litres(v.water, v.estimated), perDay);
         const split = !v.whole;
         tiles.soft(t("softened"), split ? litres(v.soft, v.estimated) : "–", split ? percent(v.soft) : "");
         tiles.mixed(t("mixedIn"), split ? litres(v.mixed, v.estimated) : "–", split ? percent(v.mixed) : "");
-        if (cost === null || (v.slot !== undefined)) tiles.last(t("salt"), v.slot === undefined ? salt : "–"); else tiles.last(t("costs"), `${v.partial ? "≥ " : ""}${money(cost)}`, t("saltIncluded", { v: salt }));
+        if (cost === null) tiles.last(t("salt"), salt); else tiles.last(t("costs"), `${v.partial ? "≥ " : ""}${money(cost)}`, t("saltIncluded", { v: salt }));
     } else {
-        tiles.sum(t("saltTotal"), salt);
+        tiles.sum(t("saltTotal"), salt, v.level === null ? "" : t("levelAt", { v: num(v.level, 0) }));
         tiles.perCubic(t("perCubic"), v.saltWater > 100 ? kg(v.salt / (v.saltWater / 1000)) : "–", t("ofWater"));
         tiles.regenerations(t("regenerations"), v.partial && !v.salt ? "–" : num(v.regenerations, 0), whole && v.regenerations >= 1 && v.days > 1 && !v.partial ? t("everyDays", { v: num(v.days / v.regenerations, 1) }) : "");
         if (prices?.salt > 0) tiles.last(t("saltCosts"), money(v.salt * prices.salt)); else tiles.last(t("waterTotal"), litres(v.water, v.estimated));
@@ -109,14 +109,19 @@ const fillTiles = (v, whole) => {
 };
 
 // ---- history ----
-const remark = (v) => [v.estimated ? t("estimated") : "", v.partial && shownAspect() === "salt" ? t("incomplete") : ""].filter(Boolean).join(" · ");
+const remark = (v) => [v.estimated ? t("estimated") : "", v.partial && aspect === "salt" ? t("incomplete") : ""].filter(Boolean).join(" · ");
+const showLevel = (selected) => {
+    $("level").hidden = !state?.levels.length;
+    if (state?.levels.length) drawLevel($("level"), state.levels, { left: chart.left, count: state.list.length, threshold: state.threshold, selected });
+};
 const showBar = (i) => {
     if (!state || !tiles.sum) return;
-    const e = i === null ? null : state.list[i], v = e ? { ...e.values, slot: e.slot } : state.sum;
+    const e = i === null ? null : state.list[i], v = e ? e.values : state.sum;
     $("reading").classList.toggle("active", !!e);
     const hint = period === "total" && state.first ? t("since", { date: formatDay(state.first, { dateStyle: "medium" }) }) : t("tapBar");
     $("reading").textContent = [e ? e.long : state.list.length ? hint : "", remark(v)].filter(Boolean).join(" · ");
     $("open").hidden = !e || !e.target || e.target.date > today();
+    showLevel(i);
     fillTiles(v, !e || period === "year" || period === "total");
 };
 const chart = new BarChart($("bars"), showBar);
@@ -125,7 +130,6 @@ const heading = () => {
     const from = startOf(date), now = startOf(today()), f = formatDay;
     const isNow = from === now, isPrevious = from === startOf(now, -1), to = P.addDays(startOf(date, 1), -1);
     const [title, under] = {
-        day: () => [isNow ? t("today") : isPrevious ? t("yesterday") : f(from, { weekday: "long" }), f(from, { day: "numeric", month: "long", year: "numeric" })],
         week: () => [t(isNow ? "thisWeek" : isPrevious ? "lastWeek" : "week"), formatDays(from, to, { day: "numeric", month: "short", year: "numeric" })],
         month: () => [f(from, { month: "long" }), from.slice(0, 4)],
         year: () => [from.slice(0, 4), t(isNow ? "yearSoFar" : "wholeYear")],
@@ -137,10 +141,6 @@ const heading = () => {
     $("next").parentElement.hidden = period === "total";
 };
 const label = (e) => {
-    if (e.slot !== undefined) {
-        const clock = (s) => `${Math.floor(s / 2)}:${s % 2 ? "30" : "00"}`;
-        return { ...e, label: String(e.slot / 2), tick: e.slot % 6 === 0, long: t("between", { from: clock(e.slot), to: clock(e.slot + 1) }) };
-    }
     const [short, long] = {
         week: [{ weekday: "short" }, { weekday: "short", day: "numeric", month: "long" }],
         month: [{ day: "numeric" }, { weekday: "short", day: "numeric", month: "long" }],
@@ -150,42 +150,37 @@ const label = (e) => {
     return { ...e, label: period === "month" ? String(Number(e.day.slice(8))) : formatDay(e.day, short), long: formatDay(e.day, long) };
 };
 const loadHistory = async (silent) => {
-    const id = ++request, isDay = period === "day";
+    const id = ++request, salty = aspect === "salt";
     if (!silent) {
         heading();
-        $("aspects").hidden = isDay;
         $("open").hidden = true;
         $("bars").classList.add("loading"); // old content must not stay below a new title
+        $("bars").classList.toggle("short", salty);
+        $("level").hidden = true;
         state = null;
         buildTiles();
         $("reading").textContent = "";
     }
     try {
-        const shown = date, answer = await get(isDay ? `day?date=${shown}` : "days");
+        const shown = date, answer = await get("days");
         if (id !== request || !learn(answer)) return;
         if (date !== shown) { loadHistory(false); return; } // it is another day in the time zone of openHAB
-        let list, first = null, sum;
-        if (isDay) {
-            list = D.slots(answer) || [];
-            sum = D.sum([D.read(answer.values)]);
-        } else {
-            ({ list, first } = D.bars(period, date, answer, today(), firstDay));
-            sum = D.sum(list.map((e) => (e.values.days ? { ...e.values, salt: e.values.partial && !e.values.salt ? null : e.values.salt } : null)));
-            sum.partial ||= list.some((e) => e.values.partial);
-            sum.saltWater = list.reduce((s, e) => s + e.values.saltWater, 0);
-        }
-        list = list.map(label);
-        state = { list, first, sum };
-        const inCubic = period === "year" || period === "total", salty = shownAspect() === "salt";
-        chart.set(list.map((e) => ({ ...e, values: D.scaled(e.values, period) })), parts(), !silent, t(salty ? "saltIn" : inCubic ? "waterInCubic" : "waterIn"), salty ? 0.1 : inCubic ? 0.1 : 5);
+        const { list, first } = D.bars(period, date, answer, today(), firstDay);
+        const sum = D.sum(list.map((e) => (e.values.days ? { ...e.values, salt: e.values.partial && !e.values.salt ? null : e.values.salt } : null)));
+        sum.partial ||= list.some((e) => e.values.partial);
+        sum.saltWater = list.reduce((s, e) => s + e.values.saltWater, 0);
+        const levels = salty ? D.levels(period, list, answer) : [];
+        state = { list: list.map(label), first, sum, levels, threshold: answer.saltThreshold };
+        const inCubic = period === "year" || period === "total";
+        Object.assign(chart, { normal: levels.length ? 190 : 290, extra: levels.length ? 122 : 0 });
+        chart.set(state.list.map((e) => ({ ...e, values: D.scaled(e.values, period) })), parts(), !silent, t(salty ? "saltIn" : inCubic ? "waterInCubic" : "waterIn"), salty || inCubic ? 0.1 : 5);
         if (answer.history === false) say(t("noHistory"), { href: `/settings/things/${answer.device}`, text: "openDevice" });
-        else if (isDay && !answer.values) say(t("noDay"));
-        else if (isDay && !answer.water) say(t("noCurve"));
-        else if (!isDay && !sum.days) say(t("noPeriod"));
+        else if (!sum.days) say(t("noPeriod"));
         else say(answer.reading ? t("importing") : "");
         $("bars").classList.remove("loading");
     } catch (error) { if (id === request) failed(error); }
 };
+new ResizeObserver(() => { if (state) showLevel(chart.selected); }).observe($("level"));
 
 // ---- now ----
 const showLive = () => { if (lastLive) { drawHouse($("house"), lastLive); $("sentence").textContent = sentence(lastLive); } };
@@ -198,7 +193,7 @@ const loadLive = async () => {
         showLive();
         showAlerts($("alerts"), w, zone);
         const values = D.read(w.today);
-        keyFigures($("figures"), w, zone, values && prices.water > 0 ? (values.water / 1000) * prices.water : null, money);
+        keyFigures($("figures"), w, values && prices.water > 0 ? (values.water / 1000) * prices.water : null, money);
         say("");
     } catch (error) { if (view === "live") failed(error); }
 };

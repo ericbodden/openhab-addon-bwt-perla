@@ -6,12 +6,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
-    --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
+    --soft: #4d86e8; --mixed: #96e5ff; --salt: #ffe75e; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
   }
 }
 :root[data-theme="dark"] {
   --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
-  --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
+  --soft: #4d86e8; --mixed: #96e5ff; --salt: #ffe75e; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
 }
 
 #house { max-width: 520px; margin: 0 auto; padding: 4px 6px; }
@@ -62,3 +62,14 @@
 #house .mark { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
 .figure div { position: relative; }
 .figure div u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+/* on the salt it has to stand out from its colour in both themes */
+#house .mark.over { stroke: #14181d; }
+.figure div u.over { background: #14181d; }
+#bars.short { min-height: 0; }
+#level { margin-top: 4px; }
+#level text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#level .title { font-weight: 600; }
+#level .line { fill: none; stroke: var(--salt); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+#level .area { fill: var(--salt); opacity: .16; }
+#level .limit { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }
+[data-layout="flat"] #level { display: none; }

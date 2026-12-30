@@ -160,6 +160,7 @@ class ItemHistory implements CounterHistory {
                 case WATER, SOFT -> Units.LITRE;
                 case SALT -> SIUnits.GRAM;
                 case REGENERATIONS -> Units.ONE;
+                case LEVEL -> Units.PERCENT;
             };
             QuantityType<?> converted = quantity.toUnit(unit);
             if (converted == null) {

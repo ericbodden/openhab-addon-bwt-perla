@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { alerts, bars, costs, holiday, read, slots, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
+import { ago } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
+import { alerts, bars, costs, holiday, levels, read, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
 
 const answer = {
     days: { "2026-11-30": { water: 400, soft: 300, salt: 600, regenerations: 2 }, "2026-12-01": { water: 100, soft: 80, salt: 0, regenerations: 0 }, "2026-12-02": { water: 130, soft: 100, estimated: true } },
@@ -21,16 +22,23 @@ test("a year has its recorded days and the months only the device knows", () => 
     assert.equal(bars("total", "2026-12-02", answer, "2026-12-02").list[0].values.water, 3430);
 });
 
-test("weeks begin on the chosen day, bars lead to the day", () => {
+test("weeks begin on the chosen day", () => {
     const { list } = bars("week", "2026-12-02", answer, "2026-12-02");
     assert.deepEqual(list.map((e) => e.day).slice(0, 2), ["2026-11-30", "2026-12-01"]);
-    assert.deepEqual(list[0].target, { period: "day", date: "2026-11-30" });
 });
 
-test("half hours are split into softened and mixed in, softened is never more than all", () => {
-    const list = slots({ water: [0, 10, 5], soft: [0, 7, 6] });
-    assert.deepEqual(list.map((e) => [e.values.soft, e.values.mixed]), [[0, 0], [7, 3], [5, 0]]);
-    assert.equal(slots({ water: null }), null);
+test("the salt level: the latest one of a period, and its places in the chart", () => {
+    const a = { days: { "2026-01-16": { water: 1, level: 50 }, "2026-01-31": { water: 1, level: 40 }, "2026-07-01": { water: 1, level: null }, "2026-07-02": { water: 1, level: 90 } } };
+    const year = bars("year", "2026-07-02", a, "2026-07-02").list, all = bars("total", "2026-07-02", a, "2026-07-02").list;
+    assert.deepEqual([year[0].values.level, year[1].values.level, year[6].values.level], [40, null, 90]);
+    assert.deepEqual(levels("year", year, a).map((p) => [Number(p.at.toFixed(2)), p.level]), [[0.5, 50], [0.98, 40], [6.05, 90]]);
+    assert.ok(levels("total", all, a).every((p) => p.at >= 0 && p.at < 1));
+    assert.deepEqual(levels("week", bars("week", "2026-07-02", a, "2026-07-02").list, a).map((p) => p.at), [3.5]);
+});
+
+test("the last regeneration is told as a time span", () => {
+    const now = Date.parse("2026-12-30T10:00:00Z"), before = (h) => ago(now - h * 3600000, now);
+    assert.deepEqual([before(0.2), before(5), before(35), before(54)], ["12 minutes ago", "5 hours ago", "35 hours ago", "2 days ago"]);
 });
 
 test("if only the whole water is known, nothing is called softened", () => {

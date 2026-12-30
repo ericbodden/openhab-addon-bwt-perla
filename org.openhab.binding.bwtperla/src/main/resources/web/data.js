@@ -1,6 +1,9 @@
 // Conversions without DOM or network. Water in litres, salt in kilograms.
 import { addDays, startOf } from "./kit/periods.js";
 
+/** Shown in the history */
+export const PERIODS = ["week", "month", "year", "total"];
+
 const two = (n) => String(n).padStart(2, "0");
 const daysIn = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 
@@ -9,26 +12,21 @@ const known = (v) => v !== undefined && v !== null;
 /** A day or month of the answer. salt: null if it is not known; whole: 1 if the softened part is not known */
 export const read = (v, days = 1) => (v ? {
     water: v.water, soft: Math.min(v.soft ?? v.water, v.water), mixed: Math.max(0, v.water - (v.soft ?? v.water)), whole: known(v.soft) ? 0 : 1, days, estimated: Boolean(v.estimated),
-    salt: known(v.salt) ? v.salt / 1000 : null, regenerations: v.regenerations ?? null
+    salt: known(v.salt) ? v.salt / 1000 : null, regenerations: v.regenerations ?? null, level: v.level ?? null
 } : null);
 
 /** saltWater: water of the days whose salt is known, for the salt per cubic metre; partial: salt is missing for some days */
 export const sum = (list) => {
-    const s = { water: 0, soft: 0, mixed: 0, salt: 0, regenerations: 0, saltWater: 0, days: 0, whole: 0, estimated: false, partial: false };
+    const s = { water: 0, soft: 0, mixed: 0, salt: 0, regenerations: 0, saltWater: 0, days: 0, whole: 0, level: null, estimated: false, partial: false };
     list.filter(Boolean).forEach((v) => {
         ["water", "soft", "mixed", "days", "whole"].forEach((k) => { s[k] += v[k]; });
+        s.level = v.level ?? s.level; // the latest one
         s.estimated ||= v.estimated;
         if (v.salt === null) s.partial = true;
         else { s.salt += v.salt; s.regenerations += v.regenerations || 0; s.saltWater += v.water; }
     });
     return s;
 };
-
-/** Bars of a day: half hours; null if there is no curve */
-export const slots = (answer) => (answer.water ? answer.water.map((water, i) => {
-    const soft = Math.min(water, answer.soft?.[i] ?? water);
-    return { slot: i, values: { ...sum([]), water, soft, mixed: water - soft } };
-}) : null);
 
 /** Bars of a week, month, year or in total: {list: [{day, target, values}], first} */
 export const bars = (period, date, answer, today, weekStart = 1) => {
@@ -38,7 +36,7 @@ export const bars = (period, date, answer, today, weekStart = 1) => {
         ...Object.keys(months).filter((m) => m.startsWith(prefix)).map((m) => read(months[m], daysIn(m)))]);
     const list = [], from = startOf(period, date, 0, weekStart);
     if (period === "week" || period === "month") {
-        for (let d = from, to = startOf(period, date, 1, weekStart); d < to; d = addDays(d, 1)) list.push({ day: d, target: { period: "day", date: d }, values: sum([read(days[d])]) });
+        for (let d = from, to = startOf(period, date, 1, weekStart); d < to; d = addDays(d, 1)) list.push({ day: d, values: sum([read(days[d])]) });
     } else if (period === "year") {
         for (let m = 1; m <= 12; m++) {
             const d = `${from.slice(0, 4)}-${two(m)}`;
@@ -49,6 +47,16 @@ export const bars = (period, date, answer, today, weekStart = 1) => {
         for (let y = all.length ? Number(all[0].slice(0, 4)) : last; y <= last; y++) list.push({ day: `${y}-01-01`, target: { period: "year", date: `${y}-01-01` }, values: within(`${y}-`) });
     }
     return { list, first: all[0] || null };
+};
+
+/** Salt level of every day: {at, level}; at is the place in the chart, where the first bar goes from 0 to 1 */
+export const levels = (period, list, answer) => {
+    const width = { week: 10, month: 10, year: 7, total: 4 }[period], places = new Map(list.map((e, i) => [e.day.slice(0, width), i]));
+    const share = (d) => {
+        const day = Number(d.slice(8)) - 0.5, month = day / daysIn(d);
+        return { year: month, total: (Number(d.slice(5, 7)) - 1 + month) / 12 }[period] ?? 0.5;
+    };
+    return Object.entries(answer.days || {}).filter(([d, v]) => places.has(d.slice(0, width)) && known(v.level)).map(([d, v]) => ({ day: d, at: places.get(d.slice(0, width)) + share(d), level: v.level }));
 };
 
 /** Litres become cubic metres where they would be large numbers */
