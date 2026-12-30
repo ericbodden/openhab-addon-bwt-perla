@@ -9,7 +9,7 @@ const LINES = {
     mixed: { d: "M112,262V192Q112,184 120,184H174Q182,184 182,192V262", color: "mixed", length: 220 },
     out: { d: "M182,262H268Q276,262 276,254V126Q276,118 268,118H249Q243,118 243,124", color: "soft", length: 257 }
 };
-const BEADS = 22;
+const BRINE = "M202,234H164", BEADS = 22;
 const beads = Array.from({ length: BEADS }, (_, i) => `<circle cx="${136 + (i % 4) * 7.5 + (Math.floor(i / 4) % 2) * 2}" cy="${214 + Math.floor(i / 4) * 8.5}" r="2.6"/>`).join("");
 const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
 <path class="earth" d="M0,172H360V290H0Z"/>
@@ -19,8 +19,8 @@ const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
 <path class="floor" d="M0,172H84M300,172H360"/>
 ${Object.values(LINES).map((l) => `<path class="line" d="${l.d}"/>`).join("")}
 ${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" d="${l.d}"/>`).join("")}
-<path class="brine" d="M202,234H164"/><rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
-<g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}</g>
+<path class="brine" d="${BRINE}"/><rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
+<g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}<g data-p="brine"></g></g>
 <rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/><path class="mark"/>
 <path class="stream" d="M243,128V144"/>
 <path class="basin" d="M218,146H266Q264,166 250,166H234Q220,166 218,146Z"/>
@@ -45,6 +45,8 @@ const fit = (text, room) => {
     if (width > room) text.style.fontSize = `${((size * room) / width).toFixed(1)}px`;
 };
 const known = (v) => Number.isFinite(v);
+/** Part of the resin that is free again, judged by the time only */
+export const regenerated = (r, now = Date.now()) => (r.since ? Math.min(0.99, Math.max(0, (now - r.since) / (r.until - r.since))) : 0.5);
 /** Rough, but neither full nor empty as long as it is not */
 export const usedBeads = (left) => (!known(left) || left >= 1 ? 0 : left <= 0 ? BEADS : Math.min(BEADS - 1, Math.max(1, Math.round((1 - left) * BEADS))));
 
@@ -65,9 +67,11 @@ export const drawHouse = (el, w) => {
     const mark = (249 - 0.4 * (w.saltThreshold || 0)).toFixed(1); // same scale as the level
     f(".mark").setAttribute("d", w.saltThreshold > 0 ? `M204,${mark}H238` : "");
     f(".mark").classList.toggle("over", w.saltLevel > w.saltThreshold);
-    // the water comes from above, so there the resin is used up first
-    f(".beads").classList.toggle("known", known(w.resin));
-    f(".beads").querySelectorAll("circle").forEach((c, i) => c.classList.toggle("used", i < usedBeads(w.resin)));
+    // the water comes from above, so there the resin is used up first; while it regenerates it becomes free again
+    const busy = !!w.regenerating && w.online !== false, resin = busy ? regenerated(w.regenerating) : w.resin;
+    f("svg").classList.toggle("regenerating", busy);
+    f(".beads").classList.toggle("known", known(resin));
+    f(".beads").querySelectorAll("circle").forEach((c, i) => c.classList.toggle("used", i < usedBeads(resin)));
     f("svg").classList.toggle("flowing", flow > 0);
     const amounts = { in: flow, soft: flow * share, mixed: flow * (1 - share), out: flow };
     const state = (el.pulses ||= {}), time = f("svg").getCurrentTime();
@@ -79,10 +83,14 @@ export const drawHouse = (el, w) => {
         state[n] = { ...pulse(l.length, shown, l.color, time, state[n]), litres: shown };
         f(`[data-p="${n}"]`).innerHTML = shown ? state[n].html(l.d) : "";
     });
+    if (state.brine !== (busy && !calm)) {
+        state.brine = busy && !calm;
+        f('[data-p="brine"]').innerHTML = state.brine ? pulse(38, 250, "salt", time).html(BRINE) : "";
+    }
     el.setAttribute("aria-label", sentence(w));
 };
 
-export const sentence = (w) => (w.online === false ? t("noAnswer") : w.flow > 0 ? t("flowing", { v: num(w.flow, 0) }) : t("notFlowing"));
+export const sentence = (w) => (w.online === false ? t("noAnswer") : w.flow > 0 ? t("flowing", { v: num(w.flow, 0) }) : w.regenerating ? t("regenerating") : t("notFlowing"));
 
 export const litres = (v, estimated) => (!known(v) ? "–" : `${estimated ? "≈ " : ""}${v < 1000 ? `${num(v, 0)} l` : `${num(v / 1000, v < 10000 ? 2 : 1)} m³`}`);
 
@@ -128,12 +136,14 @@ export const keyFigures = (el, w, zone) => {
     const today = w.today, used = today?.water ?? null;
     const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", w.softShareMeasured ? t("softPart", { v: num(Math.round(100 * w.softShare), 0) }) : ""].filter(Boolean).join(" · ");
     const left = known(w.resin) ? t("resinLeft", { v: num(w.resin * 100, 0) }) + (known(w.resinLitres) ? t("enoughFor", { v: litres(Math.round(w.resinLitres / 10) * 10) }) : "") : "";
+    const busy = w.regenerating, minutes = busy?.until ? Math.round((busy.until - Date.now()) / 60000) : 0;
     const when = w.nextRegeneration ? expected(w.nextRegeneration, zone) : "";
-    const upcoming = known(w.resin) ? row("soft", t("nextRegeneration"), when, w.resin * 100, left, w.resinNight * 100)
+    const upcoming = busy ? row("salt", t("regenerationNow"), t("running"), busy.since ? regenerated(busy) * 100 : 0, minutes > 0 ? t("minutesLeft", { v: num(minutes, 0) }) : t("soonDone"))
+        : known(w.resin) ? row("soft", t("nextRegeneration"), when, w.resin * 100, left, w.resinNight * 100)
         : `<div class="figure plain"><p><span>${t("nextRegeneration")}</span><b>${when}</b></p><small>${t("resinLater")}</small></div>`;
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
-        + (w.nextRegeneration ? upcoming : "")
+        + (busy || w.nextRegeneration ? upcoming : "")
         + `<div class="figure plain" id="last"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${[known(w.regenerationDays) ? t("lately", { v: num(w.regenerationDays, 1) }) : "", w.regenerationCount > 0 ? t("altogether", { v: num(w.regenerationCount, 0) }) : ""].filter(Boolean).join(" · ")}</small></div>`
         + (services.length ? `<div class="figure plain" id="services">${services.join("")}</div>` : "");
 };

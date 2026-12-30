@@ -1,4 +1,4 @@
-// Invented data for ?demo=1, no real measurements. ?demo=1&alerts=1 also shows all hints.
+// Invented data for ?demo=1, no real measurements. ?demo=1&alerts=1 also shows all hints, &regenerating=1 a regeneration.
 import { addDays, dayOf } from "./kit/periods.js";
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, today = () => dayOf(Date.now(), zone);
@@ -24,7 +24,7 @@ export const demo = async (name, query) => {
     return {
         ...about(), online: true, updated: now, today: values, usual: 348, flow: Math.floor((now - loaded) / 20000) % 4 === 3 ? 0 : 420, hardnessIn: 18, hardnessOut: 6, softShare: 0.765, softShareMeasured: true, regenerationDays: 1.4, regenerationCount: 1204,
         customerService: { last: now - 66 * 86400000, next: now + 116 * 86400000 }, technicianService: { last: now - 400 * 86400000, next: now + 330 * 86400000 },
-        saltLevel: all ? 9 : 64, saltDays: all ? 8 : 71, saltLow: all, saltThreshold: 20, lastRegeneration: now - 20 * 3600000, resin: 0.55, resinLitres: 540, resinNight: 0.4, nextRegeneration: { time: Date.parse(`${addDays(today(), 1)}T03:00:00`), daytime: false }, holiday: all ? Math.round(now / 1000) + 5 * 86400 : 0,
+        saltLevel: all ? 9 : 64, saltDays: all ? 8 : 71, saltLow: all, saltThreshold: 20, lastRegeneration: now - 20 * 3600000, resin: 0.55, resinLitres: 540, resinNight: 0.4, nextRegeneration: { time: Date.parse(`${addDays(today(), 1)}T02:00:00`), daytime: false }, ...(new URLSearchParams(location.search).get("regenerating") === "1" ? { flow: 0, resin: 0, regenerating: { since: loaded - 25 * 60000, until: loaded + 38 * 60000 } } : {}), holiday: all ? Math.round(now / 1000) + 5 * 86400 : 0,
         errors: all ? "12" : "", problem: all ? 1 : 0, outOfService: false, ...(all ? { running: { since: now - 3 * 3600000, litres: 62 } } : {})
     };
 };

@@ -5,6 +5,7 @@ The section of a version becomes the text of its release.
 ## 2.1.0
 
 - The dashboard shows when the next regeneration is expected and how much resin is left. This is an estimate for devices with one column, as the device does not tell it. The resin appears after the first regeneration
+- A running regeneration is shown, with the brine flowing from the salt to the resin
 
 ## 2.0.0
 
