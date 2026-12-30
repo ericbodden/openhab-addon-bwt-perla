@@ -134,9 +134,9 @@ With a `presenceItem` in addition, a switch or a group of switches, you are told
 
 ## Channels
 
-The binding provides **122 channels** organized in 4 channel groups.
+The binding provides **123 channels** organized in 4 channel groups.
 
-### Current Data (31 channels)
+### Current Data (32 channels)
 
 Live device status polled at `currentDataPollingInterval` (default: 60 seconds).
 
