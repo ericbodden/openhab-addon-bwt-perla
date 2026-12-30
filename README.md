@@ -71,7 +71,7 @@ Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `
 
 - **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
 - **History:** water per half hour, day, month and year, softened and mixed in; salt, salt per m³ and regenerations.
-- **Hints:** running water, low salt, problems reported by the device, holiday mode.
+- **Hints:** running water, low salt, problems reported by the device, holiday mode (the device shuts off the water until it is switched off there).
 - **Costs**, if you enter prices, and **notifications**, if you switch them on.
 
 ### History
