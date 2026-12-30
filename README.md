@@ -9,7 +9,6 @@ Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, 
 - **Live view** of the water through the house, softened and mixed in. No items needed.
 - **History** of water, salt, regenerations and salt level, from the items you store anyway, also from before the installation.
 - **Hints** about running water, low salt and problems of the device, on request as a notification on your phone, also if water is used while nobody is at home.
-- **Costs** of water, wastewater and salt, if you enter your prices.
 - English and German, light and dark, for phones, tablets and computers.
 
 | Now | Water in a year | Salt in a year |
@@ -77,7 +76,7 @@ Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `
 - **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration, next maintenance. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
 - **History:** water per day, month and year, softened and mixed in; salt, salt per m³, regenerations and the salt level.
 - **Hints:** running water, low salt, problems reported by the device, holiday mode (the device shuts off the water until it is switched off there).
-- **Costs**, if you enter prices, and **notifications**, if you switch them on.
+- **Notifications**, if you switch them on.
 
 ### History
 
@@ -105,7 +104,7 @@ The add-on does not store the counters a second time. It only keeps the totals o
 
 ### Settings
 
-_Settings → Add-on Settings → Water Dashboard_, the link at the bottom of the page, or a file `services/waterdashboard.cfg` with lines like `waterPrice=2.10`.
+_Settings → Add-on Settings → Water Dashboard_, the link at the bottom of the page, or a file `services/waterdashboard.cfg` with lines like `saltLevel=30`.
 
 | Setting | Name | Default |
 |---|---|---|
@@ -116,9 +115,6 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Item that is OFF while nobody is at home, for a notification if water is used then | `presenceItem` | none |
 | Days ahead for the notification about a maintenance by a technician | `technicianServiceLeadDays` | 20 |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
-| Optional, to show costs: price of water, wastewater per m³ | `waterPrice`, `wastewaterPrice` | none |
-| Price of salt per kg | `saltPrice` | none |
-| Currency | `currency` | EUR |
 | Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 
 Notifications need the _openHAB Cloud Connector_ and the openHAB app.
@@ -130,7 +126,7 @@ With a `presenceItem` in addition, a switch or a group of switches, you are told
 ### Good to know
 
 - The device only tells when the last maintenance was. The dashboard calculates the next one from the interval in the settings; choose the one that fits the display of your device. The reminder of the device itself appears as a hint.
-- Only water that runs through the device is counted. A garden tap in front of it is missing, in the costs as well.
+- Only water that runs through the device is counted. A garden tap in front of it is missing.
 - The hints about running water, also while nobody is at home, are no protection against leaks. The first one appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
 - "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.
 - The page needs a login if openHAB does. It never shows the address or the login code of the device.

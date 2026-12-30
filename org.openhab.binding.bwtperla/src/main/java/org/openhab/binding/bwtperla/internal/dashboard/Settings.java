@@ -12,10 +12,6 @@ import org.eclipse.jdt.annotation.Nullable;
 /**
  * Settings of the dashboard; everything is optional.
  *
- * @param waterPrice price of a cubic metre, 0 if unknown
- * @param wastewaterPrice price of a cubic metre, 0 if unknown
- * @param saltPrice price of a kilogram, 0 if unknown
- * @param currency code like EUR
  * @param continuousHours after how many hours of running water to give a hint
  * @param saltLevel level in percent from which on salt counts as low, 0 for never
  * @param customerMonths months between two maintenances by the operator, 0 to show none
@@ -26,17 +22,13 @@ import org.eclipse.jdt.annotation.Nullable;
  * @param recipients addresses at myopenHAB, empty for everybody
  */
 @NonNullByDefault
-record Settings(double waterPrice, double wastewaterPrice, double saltPrice, String currency, double continuousHours,
-        double saltLevel, int customerMonths, int technicianMonths, int technicianLeadDays,
+record Settings(double continuousHours, double saltLevel, int customerMonths, int technicianMonths, int technicianLeadDays,
         Map<String, Map<String, String>> colors, boolean notification, String presenceItem,
         List<String> recipients) {
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
 
     static Settings of(Map<String, @Nullable Object> config) {
-        String currency = text(config, "currency", "EUR").toUpperCase();
-        return new Settings(number(config, "waterPrice", 0, 0), number(config, "wastewaterPrice", 0, 0),
-                number(config, "saltPrice", 0, 0), currency.matches("[A-Z]{3}") ? currency : "EUR",
-                number(config, "continuousHours", 2, 0.5), Math.min(100, number(config, "saltLevel", 20, 0)),
+        return new Settings(number(config, "continuousHours", 2, 0.5), Math.min(100, number(config, "saltLevel", 20, 0)),
                 months(config, "customerServiceMonths", 6), months(config, "technicianServiceMonths", 24),
                 (int) Math.min(365, number(config, "technicianServiceLeadDays", 20, 0)),
                 Map.of("light", colors(config, "color.light."), "dark", colors(config, "color.dark.")),

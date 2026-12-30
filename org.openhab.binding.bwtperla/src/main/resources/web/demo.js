@@ -12,7 +12,7 @@ const day = (date) => {
     const since = (((n - number(today()) + 30) % 75) + 75) % 75; // filled up every 75 days
     return { water, soft: Math.round(water * 0.765), salt: regenerations * 330, regenerations, level: Math.round(100 - since * 1.2) };
 };
-const about = () => ({ configured: true, time: Date.now(), timeZone: zone, prices: { water: 4.6, salt: 0.6, currency: "EUR" } });
+const about = () => ({ configured: true, time: Date.now(), timeZone: zone });
 
 export const demo = async (name, query) => {
     if (name === "days") {

@@ -40,11 +40,11 @@ if (mode === "locked") {
         const admin = { Authorization: `Basic ${Buffer.from("admin:admin").toString("base64")}`, "Content-Type": "application/json" };
         const description = await fetch(`${base}/rest/config-descriptions/ui:waterdashboard`, { headers: { ...admin, "Accept-Language": "de" } });
         const parameters = (await description.json()).parameters;
-        assert.equal(parameters.find((p) => p.name === "saltPrice").label, "Salz je kg");
-        assert.equal(parameters.length, 18);
-        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltLevel: 70, presenceItem: "Present", "color.light.soft": "#00786b" }) });
+        assert.equal(parameters.find((p) => p.name === "customerServiceMonths").label, "Monate zwischen Betreiberwartungen");
+        assert.equal(parameters.length, 14);
+        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ saltLevel: 70, presenceItem: "Present", "color.light.soft": "#00786b" }) });
         assert.ok(saved.ok, `settings: ${saved.status} ${await saved.text()}`);
-        await until("prices", 20, async () => { const w = await get("live"); return w.prices.water === 4.5 && w.saltLow && w.colors.light.soft === "#00786b"; });
+        await until("settings", 20, async () => { const w = await get("live"); return w.saltLow && w.colors.light.soft === "#00786b"; });
         const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);
         assert.ok(Math.abs(share - 1) < 0.002, `total ${share}`);
         closed.forEach((d) => assert.ok(Math.abs(answer.days[d].level - truth[d][4]) < 2, `${d}: level ${answer.days[d].level} instead of ${truth[d][4]}`));

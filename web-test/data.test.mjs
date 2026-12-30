@@ -2,7 +2,7 @@ import { axis, digits } from "../org.openhab.binding.bwtperla/src/main/resources
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ago, until } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
-import { alerts, bars, costs, holiday, levels, read, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
+import { alerts, bars, holiday, levels, read, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
 
 const answer = {
     days: { "2026-11-30": { water: 400, soft: 300, salt: 600, regenerations: 2 }, "2026-12-01": { water: 100, soft: 80, salt: 0, regenerations: 0 }, "2026-12-02": { water: 130, soft: 100, estimated: true } },
@@ -45,12 +45,6 @@ test("the last regeneration is told as a time span", () => {
 test("if only the whole water is known, nothing is called softened", () => {
     const s = sum([read({ water: 100, soft: null, salt: null })]);
     assert.deepEqual([s.water, s.mixed, s.whole, s.partial], [100, 0, 1, true]);
-});
-
-test("costs need a price", () => {
-    const v = { ...sum([]), water: 2000, salt: 1.5 };
-    assert.equal(costs(v, { water: 0, salt: 0, currency: "EUR" }), null);
-    assert.equal(costs(v, { water: 5, salt: 0.6, currency: "EUR" }), 10.9);
 });
 
 test("holiday mode: off, active, planned", () => {

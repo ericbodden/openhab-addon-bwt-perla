@@ -31,11 +31,10 @@ const firstDay = weekStart();
 let view = choice("view", ["live", "history"], parameter.has("period") || parameter.has("date") ? "history" : "live");
 let period = choice("period", D.PERIODS, "week");
 let date = P.isDay(parameter.get("date")) ? parameter.get("date") : today();
-let aspect = choice("aspect", ["water", "salt"], "water"), prices = null, request = 0, state = null, lastLive = null;
+let aspect = choice("aspect", ["water", "salt"], "water"), request = 0, state = null, lastLive = null;
 const startOf = (d, n = 0) => P.startOf(period, d, n, firstDay);
 const PARTS = { water: [{ field: "soft", color: "soft" }, { field: "mixed", color: "mixed" }], salt: [{ field: "salt", color: "salt" }] };
 const parts = () => PARTS[aspect];
-const money = (v) => new Intl.NumberFormat(language(), { style: "currency", currency: prices.currency }).format(v);
 
 const say = (text, link) => {
     const all = text || (isDemo ? t("demo") : "");
@@ -55,7 +54,6 @@ const learn = (answer) => {
         zone = answer.timeZone;
         if (date === was) date = today();
     }
-    if (answer.prices) prices = answer.prices;
     if (answer.colors) window.applyColors(answer.colors);
     if (answer.configured === false) { $("live").hidden = $("history").hidden = true; say(t("noDevice"), { href: "/settings/things/add", text: "addDevice" }); return false; }
     return true;
@@ -92,19 +90,19 @@ const fillTiles = (v, whole) => {
         Object.entries(names).forEach(([k, name]) => tiles[k](t(name), "–"));
         return;
     }
-    const percent = (x) => (v.water > 0 ? `${num((x / v.water) * 100, 0)} %` : ""), cost = D.costs(v, prices);
+    const percent = (x) => (v.water > 0 ? `${num((x / v.water) * 100, 0)} %` : "");
     const perDay = whole && v.days > 1 ? t("perDay", { v: litres(v.water / v.days) }) : "", salt = v.partial && !v.salt ? "–" : `${v.partial ? "≥ " : ""}${kg(v.salt)}`;
     if (aspect === "water") {
         tiles.sum(t("waterTotal"), litres(v.water, v.estimated), perDay);
         const split = !v.whole;
         tiles.soft(t("softened"), split ? litres(v.soft, v.estimated) : "–", split ? percent(v.soft) : "");
         tiles.mixed(t("mixedIn"), split ? litres(v.mixed, v.estimated) : "–", split ? percent(v.mixed) : "");
-        if (cost === null) tiles.last(t("salt"), salt); else tiles.last(t("costs"), `${v.partial ? "≥ " : ""}${money(cost)}`, t("saltIncluded", { v: salt }));
+        tiles.last(t("salt"), salt);
     } else {
         tiles.sum(t("saltTotal"), salt, v.level === null ? "" : t("levelAt", { v: num(v.level, 0) }));
         tiles.perCubic(t("perCubic"), v.saltWater > 100 ? kg(v.salt / (v.saltWater / 1000)) : "–", t("ofWater"));
         tiles.regenerations(t("regenerations"), v.partial && !v.salt ? "–" : num(v.regenerations, 0), whole && v.regenerations >= 1 && v.days > 1 && !v.partial ? t("everyDays", { v: num(v.days / v.regenerations, 1) }) : "");
-        if (prices?.salt > 0) tiles.last(t("saltCosts"), money(v.salt * prices.salt)); else tiles.last(t("waterTotal"), litres(v.water, v.estimated));
+        tiles.last(t("waterTotal"), litres(v.water, v.estimated));
     }
 };
 
@@ -192,8 +190,7 @@ const loadLive = async () => {
         $("live").hidden = false;
         showLive();
         showAlerts($("alerts"), w, zone);
-        const values = D.read(w.today);
-        keyFigures($("figures"), w, zone, values && prices.water > 0 ? (values.water / 1000) * prices.water : null, money);
+        keyFigures($("figures"), w, zone);
         say("");
     } catch (error) { if (view === "live") failed(error); }
 };

@@ -35,9 +35,6 @@
   "waterTotal": "Water",
   "softened": "Softened",
   "mixedIn": "Mixed in",
-  "costs": "Costs",
-  "saltCosts": "Costs of the salt",
-  "saltIncluded": "with {v} of salt",
   "perDay": "{v} a day",
   "saltTotal": "Salt used",
   "perCubic": "Salt per m³",
@@ -88,8 +85,8 @@
   "softPart": "{v} % softened",
   "lately": "lately about every {v} days",
   "altogether": "{v} altogether",
-  "serviceOwn": "Maintenance by you",
-  "serviceTechnician": "Maintenance by a technician",
+  "serviceOwn": "Your maintenance",
+  "serviceTechnician": "Technician maintenance",
   "lastTime": "last {date}",
   "overdue": "{v} days overdue"
 }

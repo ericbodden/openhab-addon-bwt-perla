@@ -62,12 +62,6 @@ export const levels = (period, list, answer) => {
 /** Litres become cubic metres where they would be large numbers */
 export const scaled = (values, period) => (period === "year" || period === "total" ? { ...values, soft: values.soft / 1000, mixed: values.mixed / 1000 } : values);
 
-/** null if no price is known */
-export const costs = (values, prices) => {
-    if (!prices || !(prices.water > 0 || prices.salt > 0)) return null;
-    return (values.water / 1000) * prices.water + values.salt * prices.salt;
-};
-
 /** Holiday mode of the device: null | {active: true} | {from: time} */
 export const holiday = (v, now = Date.now()) => {
     if (!(v > 0)) return null;

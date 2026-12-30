@@ -15,8 +15,6 @@ class SettingsTest {
     @Test
     void everythingIsOptional() {
         Settings settings = Settings.of(Map.of());
-        assertEquals(0, settings.waterPrice());
-        assertEquals("EUR", settings.currency());
         assertEquals(2, settings.continuousHours());
         assertEquals(20, settings.saltLevel());
         assertTrue(settings.isSaltLow(20));
@@ -37,11 +35,11 @@ class SettingsTest {
 
     @Test
     void nonsenseIsIgnored() {
-        Settings settings = Settings.of(Map.of("waterPrice", "2,15", "saltPrice", "-3", "currency", "<b>", "continuousHours",
-                new BigDecimal("0"), "notificationRecipients", " a@example.org; b@example.org,a@example.org"));
-        assertEquals(2.15, settings.waterPrice());
-        assertEquals(0, settings.saltPrice());
-        assertEquals("EUR", settings.currency());
+        Settings settings = Settings.of(Map.of("saltLevel", "12,5", "customerServiceMonths", "-3", "technicianServiceMonths", "<b>",
+                "continuousHours", new BigDecimal("0"), "notificationRecipients", " a@example.org; b@example.org,a@example.org"));
+        assertEquals(12.5, settings.saltLevel());
+        assertEquals(0, settings.customerMonths());
+        assertEquals(24, settings.technicianMonths());
         assertEquals(0.5, settings.continuousHours());
         assertEquals(List.of("a@example.org", "b@example.org"), settings.recipients());
     }
