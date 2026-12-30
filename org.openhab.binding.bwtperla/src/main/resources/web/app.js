@@ -193,7 +193,7 @@ const loadLive = async () => {
         showLive();
         showAlerts($("alerts"), w, zone);
         const values = D.read(w.today);
-        keyFigures($("figures"), w, values && prices.water > 0 ? (values.water / 1000) * prices.water : null, money);
+        keyFigures($("figures"), w, zone, values && prices.water > 0 ? (values.water / 1000) * prices.water : null, money);
         say("");
     } catch (error) { if (view === "live") failed(error); }
 };

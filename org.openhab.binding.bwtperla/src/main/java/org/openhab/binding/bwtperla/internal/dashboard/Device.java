@@ -1,5 +1,6 @@
 package org.openhab.binding.bwtperla.internal.dashboard;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -276,6 +277,13 @@ class Device {
         }
         long time = Math.max(time(data.lastRegenerationColumn1, zone), time(data.lastRegenerationColumn2, zone));
         return time <= 86_400_000 ? null : time; // the device says 1970 for never
+    }
+
+    /** @return last and next maintenance, null if there was none yet or if it is not wanted. The device only tells the last one. */
+    static @Nullable Map<String, Long> service(@Nullable String text, int months, ZoneId zone) {
+        long last = time(text, zone);
+        return months <= 0 || last <= 86_400_000 ? null
+                : Map.of("last", last, "next", Instant.ofEpochMilli(last).atZone(zone).plusMonths(months).toInstant().toEpochMilli());
     }
 
     static long time(@Nullable String text, ZoneId zone) {

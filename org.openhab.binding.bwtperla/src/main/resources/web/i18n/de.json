@@ -86,5 +86,10 @@
   "levelAt": "Füllstand {v} %",
   "levelChart": "Füllstand des Salzes im gewählten Zeitraum",
   "softPart": "{v} % enthärtet",
-  "lately": "zuletzt etwa alle {v} Tage"
+  "lately": "zuletzt etwa alle {v} Tage",
+  "altogether": "{v} insgesamt",
+  "serviceOwn": "Betreiberwartung",
+  "serviceTechnician": "Fachbetriebswartung",
+  "lastTime": "zuletzt {date}",
+  "overdue": "seit {v} Tagen überfällig"
 }

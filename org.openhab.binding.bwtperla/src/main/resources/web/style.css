@@ -71,3 +71,6 @@
 #level .area { fill: var(--salt); opacity: .16; }
 #level .limit { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }
 [data-layout="flat"] #level { display: none; }
+#services small + p { margin-top: 12px; }
+#services .bad { color: var(--bad); }
+[data-layout="flat"] #services { display: none; }

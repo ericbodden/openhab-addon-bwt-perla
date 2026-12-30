@@ -1,7 +1,7 @@
 import { axis, digits } from "../org.openhab.binding.bwtperla/src/main/resources/web/kit/barchart.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ago } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
+import { ago, until } from "../org.openhab.binding.bwtperla/src/main/resources/web/live.js";
 import { alerts, bars, costs, holiday, levels, read, sum } from "../org.openhab.binding.bwtperla/src/main/resources/web/data.js";
 
 const answer = {
@@ -72,4 +72,11 @@ test("every grid line has its own label", () => {
         const { values, step } = axis(0, max), labels = values.map((v) => v.toFixed(digits(step)));
         assert.equal(new Set(labels).size, labels.length, String(labels));
     }
+});
+
+test("days to the next maintenance are calendar days", () => {
+    const now = Date.parse("2026-12-30T22:30:00Z"), z = "Europe/Berlin"; // 23:30 there
+    assert.equal(until(Date.parse("2026-12-31T08:00:00Z"), z, now), "tomorrow");
+    assert.equal(until(Date.parse("2027-04-25T08:29:17Z"), z, now), "in 116 days");
+    assert.equal(until(Date.parse("2026-12-30T01:00:00Z"), z, now), "today");
 });

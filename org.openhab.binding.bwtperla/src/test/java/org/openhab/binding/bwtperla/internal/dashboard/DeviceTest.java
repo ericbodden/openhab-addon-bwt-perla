@@ -228,6 +228,14 @@ class DeviceTest {
     }
 
     @Test
+    void theNextMaintenanceIsCalculated() {
+        assertEquals(Map.of("last", at("2026-01-31T10:00"), "next", at("2026-02-28T10:00")), Device.service("2026-01-31 10:00:00", 1, ZONE));
+        assertNull(Device.service("2026-01-31 10:00:00", 0, ZONE));
+        assertNull(Device.service("1970-01-01 00:59:59", 6, ZONE));
+        assertNull(Device.service(null, 6, ZONE));
+    }
+
+    @Test
     void notificationsAreDueOnce() {
         Settings settings = Settings.of(Map.of("notification", "true"));
         Device device = new Device(storage, history, ZONE);

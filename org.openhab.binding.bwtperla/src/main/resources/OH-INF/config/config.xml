@@ -47,6 +47,16 @@
 			<description>Gives a hint if the salt level in percent is this low or lower. Shown as a line in the salt container. 0 switches the hint off.</description>
 			<default>20</default>
 		</parameter>
+		<parameter name="customerServiceMonths" type="integer" groupName="hints" min="0" max="120">
+			<label>Months Between Maintenance by You</label>
+			<description>The device only tells when the last maintenance was, so the next one is calculated. Choose the interval that fits the display of your device. 0 hides it.</description>
+			<default>6</default>
+		</parameter>
+		<parameter name="technicianServiceMonths" type="integer" groupName="hints" min="0" max="120">
+			<label>Months Between Maintenance by a Technician</label>
+			<description>As above, for the maintenance by a service technician. The manual recommends 6 months, devices may remind you later. 0 hides it.</description>
+			<default>24</default>
+		</parameter>
 		<parameter name="notification" type="boolean" groupName="notification">
 			<label>Send Notifications</label>
 			<description>Sends the hints about running water and salt once each. Salt only between 9:00 and 20:00.</description>

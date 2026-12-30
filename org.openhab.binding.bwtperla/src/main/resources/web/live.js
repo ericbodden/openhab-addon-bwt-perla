@@ -1,6 +1,7 @@
 // View "Now": a drawn section through a house. Water comes in from the street; one part runs through the resin, one part past it.
 import { alerts } from "./data.js";
-import { language, num, t } from "./kit/i18n.js";
+import { formatDay, language, num, t } from "./kit/i18n.js";
+import { dayOf } from "./kit/periods.js";
 
 const LINES = {
     in: { d: "M0,262H112", color: "mixed", length: 112 },
@@ -99,11 +100,21 @@ export const ago = (time, now = Date.now()) => {
     return new Intl.RelativeTimeFormat(language(), { numeric: "always" }).format(-value, unit);
 };
 
-export const keyFigures = (el, w, cost, money) => {
+/** Calendar days from now to a time, as "in 116 days", "today" or how long it is overdue */
+export const until = (time, zone, now = Date.now()) => {
+    const days = Math.round((Date.parse(dayOf(time, zone)) - Date.parse(dayOf(now, zone))) / 86400000);
+    return days < 0 ? t("overdue", { v: num(-days, 0) }) : new Intl.RelativeTimeFormat(language(), { numeric: "auto" }).format(days, "day");
+};
+
+export const keyFigures = (el, w, zone, cost, money) => {
     const row = (color, name, value, share, small, mark) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i>${mark > 0 ? `<u${share > mark ? ' class="over"' : ""} style="left:${Math.min(100, mark)}%"></u>` : ""}</div><small>${small}</small></div>`;
+    const day = (time) => formatDay(dayOf(time, zone), { dateStyle: "medium" });
+    const service = (name, s) => (s ? `<p><span>${name}</span><b${s.next < Date.now() ? ' class="bad"' : ""}>${until(s.next, zone)}</b></p><small>${day(s.next)} · ${t("lastTime", { date: day(s.last) })}</small>` : "");
+    const services = [service(t("serviceOwn"), w.customerService), service(t("serviceTechnician"), w.technicianService)].filter(Boolean);
     const today = w.today, used = today?.water ?? null;
     const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", w.softShareMeasured ? t("softPart", { v: num(Math.round(100 * w.softShare), 0) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
-        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${known(w.regenerationDays) ? t("lately", { v: num(w.regenerationDays, 1) }) : ""}</small></div>`;
+        + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration) : "–"}</b></p><small>${[known(w.regenerationDays) ? t("lately", { v: num(w.regenerationDays, 1) }) : "", w.regenerationCount > 0 ? t("altogether", { v: num(w.regenerationCount, 0) }) : ""].filter(Boolean).join(" · ")}</small></div>`
+        + (services.length ? `<div class="figure plain" id="services">${services.join("")}</div>` : "");
 };

@@ -74,7 +74,7 @@ Thing bwtperla:device:mysoftener "Water Softener" [ hostname="192.168.1.100", pa
 
 Open the tile **Water Dashboard** in the panel _Other Apps_ of the main UI, or `/waterdashboard/index.html`. It is available in English and German, follows the light or dark mode of openHAB, and works on phones, tablets and computers.
 
-- **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
+- **Now:** water flow, softened and mixed-in part, hardness, salt, last regeneration, next maintenance. These values come directly from the device, no items are needed. While the page is open the device is asked every ten seconds.
 - **History:** water per day, month and year, softened and mixed in; salt, salt per m³, regenerations and the salt level.
 - **Hints:** running water, low salt, problems reported by the device, holiday mode (the device shuts off the water until it is switched off there).
 - **Costs**, if you enter prices, and **notifications**, if you switch them on.
@@ -114,6 +114,7 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Currency | `currency` | EUR |
 | Hint if water has been running for hours | `continuousHours` | 2 |
 | Hint if the salt level is this low (%), 0 for never | `saltLevel` | 20 |
+| Months between two maintenances by you and by a technician, 0 to hide them | `customerServiceMonths`, `technicianServiceMonths` | 6, 24 |
 | Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 | Send the hints as notifications | `notification` | off |
 | Item that is OFF while nobody is at home, for a notification if water is used then | `presenceItem` | none |
@@ -125,6 +126,7 @@ With `notification` switched on and a `presenceItem`, a switch or a group of swi
 
 ### Good to know
 
+- The device only tells when the last maintenance was. The dashboard calculates the next one from the interval in the settings; choose the one that fits the display of your device. The reminder of the device itself appears as a hint.
 - Only water that runs through the device is counted. A garden tap in front of it is missing, in the costs as well.
 - The hints about running water, also while nobody is at home, are no protection against leaks. The first one appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
 - "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.

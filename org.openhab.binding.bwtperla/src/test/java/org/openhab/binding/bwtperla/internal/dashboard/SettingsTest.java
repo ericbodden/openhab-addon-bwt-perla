@@ -24,6 +24,8 @@ class SettingsTest {
         assertFalse(Settings.of(Map.of("saltLevel", "0")).isSaltLow(0), "0 switches it off");
         assertFalse(settings.notification());
         assertEquals("", settings.presenceItem());
+        assertEquals(6, settings.customerMonths());
+        assertEquals(0, Settings.of(Map.of("technicianServiceMonths", new BigDecimal("0"))).technicianMonths());
     }
 
     @Test
