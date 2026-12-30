@@ -140,7 +140,7 @@ export const keyFigures = (el, w, zone) => {
     const when = w.nextRegeneration ? expected(w.nextRegeneration, zone) : "";
     const upcoming = busy ? row("salt", t("regenerationNow"), t("running"), busy.since ? regenerated(busy) * 100 : 0, minutes > 0 ? t("minutesLeft", { v: num(minutes, 0) }) : t("soonDone"))
         : known(w.resin) ? row("soft", t("nextRegeneration"), when, w.resin * 100, left, w.resinNight * 100)
-        : `<div class="figure plain"><p><span>${t("nextRegeneration")}</span><b>${when}</b></p><small>${t("resinLater")}</small></div>`;
+        : `<div class="figure plain"><p><span>${t("nextRegeneration")}</span><b>${when}</b></p></div>`;
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
         + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
         + (busy || w.nextRegeneration ? upcoming : "")

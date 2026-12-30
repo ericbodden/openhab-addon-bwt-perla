@@ -36,7 +36,6 @@
   "dayAbout": "{day}, ca. {time}",
   "resinLeft": "Harz noch zu {v} % frei",
   "enoughFor": ", reicht für etwa {v}",
-  "resinLater": "Wie viel Harz noch frei ist, erscheint nach der nächsten Regeneration.",
   "regenerating": "Das Harz wird gerade regeneriert.",
   "regenerationNow": "Regeneration",
   "running": "läuft gerade",
