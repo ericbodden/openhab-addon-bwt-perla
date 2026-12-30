@@ -80,3 +80,28 @@ jobs:
           path: test-instance/work/report
           if-no-files-found: ignore
           retention-days: 14
+
+  pictures:
+    name: JAR and pictures for review
+    # Only on the branch test-build: puts the JAR and the pictures of the tests (invented data) on the branch ci-report
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/test-build' && needs.openhab.result != 'skipped'
+    needs: openhab
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: /tmp/report
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bwtperla-jar
+          path: /tmp/jar
+      - run: |
+          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png /tmp/jar/*.jar . && git add -f -- *.png *.jar
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${{ github.sha }}"
+          git push -qf origin ci-report
