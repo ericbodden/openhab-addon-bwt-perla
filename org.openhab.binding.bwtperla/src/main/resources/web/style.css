@@ -59,3 +59,6 @@
 .figure.plain b { font-size: inherit; text-align: right; }
 #aspects { justify-content: flex-start; }
 #house .brine { stroke: var(--salt); stroke-width: 2.5; stroke-dasharray: 1 5; }
+#house .mark { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
+.figure div { position: relative; }
+.figure div u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }

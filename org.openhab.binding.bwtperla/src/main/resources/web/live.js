@@ -19,7 +19,7 @@ ${Object.values(LINES).map((l) => `<path class="line" d="${l.d}"/>`).join("")}
 ${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" d="${l.d}"/>`).join("")}
 <path class="brine" d="M202,234H164"/><rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
 <g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}</g>
-<rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/>
+<rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/><path class="mark"/>
 <path class="stream" d="M243,126V144"/><path class="tap" d="M262,118H249Q243,118 243,123"/>
 <path class="basin" d="M218,146H266Q264,166 250,166H234Q220,166 218,146Z"/>
 <text class="n" x="104" y="118" data-w="label"></text><text class="w big" x="104" y="145" data-w="flow"></text><text class="k" x="104" y="162">${t("litresPerHour")}</text>
@@ -58,6 +58,8 @@ export const drawHouse = (el, w) => {
     const h = 40 * Math.min(1, Math.max(0, (w.saltLevel || 0) / 100));
     f(".level").setAttribute("height", h.toFixed(1));
     f(".level").setAttribute("y", (249 - h).toFixed(1));
+    const mark = (249 - 0.4 * (w.saltThreshold || 0)).toFixed(1); // same scale as the level
+    f(".mark").setAttribute("d", w.saltThreshold > 0 ? `M198,${mark}H244` : "");
     f("svg").classList.toggle("flowing", flow > 0);
     const amounts = { in: flow, soft: flow * share, mixed: flow * (1 - share), out: flow };
     const state = (el.pulses ||= {}), time = f("svg").getCurrentTime();
@@ -96,10 +98,10 @@ const ago = (time, zone) => {
 };
 
 export const keyFigures = (el, w, zone, cost, money) => {
-    const row = (color, name, value, share, small) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i></div><small>${small}</small></div>`;
+    const row = (color, name, value, share, small, mark) => `<div class="figure" style="--color:var(--${color})"><p><span>${name}</span><b>${value}</b></p><div><i style="width:${Math.min(100, Math.max(0, share || 0)).toFixed(1)}%"></i>${mark > 0 ? `<u style="left:${Math.min(100, mark)}%"></u>` : ""}</div><small>${small}</small></div>`;
     const today = w.today, used = today?.water ?? null;
     const about = [w.usual ? t("usual", { v: litres(w.usual) }) : "", cost === null ? "" : money(cost)].filter(Boolean).join(" · ");
     el.innerHTML = row("soft", t("waterToday"), litres(used, today?.estimated), w.usual && used !== null ? (used / w.usual) * 100 : 0, about || t("usualLater"))
-        + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "") : "")
+        + (known(w.saltLevel) ? row("salt", t("saltStock"), `${num(w.saltLevel, 0)} %`, w.saltLevel, [w.saltDays >= 0 ? t("saltLasts", { v: num(w.saltDays, 0) }) : "", w.saltThreshold > 0 ? t("warnsFrom", { v: num(w.saltThreshold, 0) }) : ""].filter(Boolean).join(" · "), w.saltThreshold) : "")
         + `<div class="figure plain"><p><span>${t("regeneration")}</span><b>${w.lastRegeneration ? ago(w.lastRegeneration, zone) : "–"}</b></p><small>${known(w.softShare) ? t("mix", { v: num(Math.round(100 * w.softShare), 0), m: num(100 - Math.round(100 * w.softShare), 0) }) : ""}</small></div>`;
 };

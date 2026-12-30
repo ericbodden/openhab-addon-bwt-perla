@@ -226,7 +226,7 @@ class DeviceTest {
         Settings settings = Settings.of(Map.of("notification", "true"));
         Device device = new Device(storage, history, ZONE);
         CurrentDataDTO low = data(1000, 800, 0, 0);
-        low.regenerativRemainingDays = 10;
+        low.regenerativLevel = 15;
         device.update(low, at("2026-12-29T03:00"));
         assertEquals(List.of(), due(device, settings, "03:00"), "salt can wait until the morning");
         assertEquals(List.of("salt"), due(device, settings, "09:00"));
@@ -234,7 +234,7 @@ class DeviceTest {
         long t = at("2026-12-29T12:00");
         for (int i = 0; i <= 150; i++) {
             CurrentDataDTO data = data(1000 + i / 4, 800, 0, 0);
-            data.regenerativRemainingDays = 10;
+            data.regenerativLevel = 15;
             device.update(data, t + i * MINUTE);
         }
         assertEquals(List.of("running"), due(device, settings, "14:30"));

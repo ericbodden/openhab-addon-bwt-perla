@@ -209,13 +209,13 @@ public class WaterService implements DeviceListener {
             boolean running = device.flow.isLongerThan(settings.continuousHours());
             boolean tellRunning = running && !device.continuousNotified;
             device.continuousNotified = running;
-            double days = data.regenerativRemainingDays;
+            double level = data.regenerativLevel;
             LocalTime time = now.toLocalTime(); // salt can wait until the morning
-            boolean tellSalt = !device.isSaltNotified() && days >= 0 && days <= settings.saltDays()
+            boolean tellSalt = !device.isSaltNotified() && settings.isSaltLow(level)
                     && time.getHour() >= 9 && time.getHour() < 20;
             if (tellSalt) {
                 device.setSaltNotified(true);
-            } else if (days > settings.saltDays() + 3) {
+            } else if (level > settings.saltLevel() + 5) {
                 device.setSaltNotified(false);
             }
             return tellRunning && tellSalt ? List.of("running", "salt")

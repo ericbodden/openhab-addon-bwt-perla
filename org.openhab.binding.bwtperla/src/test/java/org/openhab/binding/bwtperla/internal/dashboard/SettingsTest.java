@@ -18,7 +18,10 @@ class SettingsTest {
         assertEquals(0, settings.waterPrice());
         assertEquals("EUR", settings.currency());
         assertEquals(2, settings.continuousHours());
-        assertEquals(14, settings.saltDays());
+        assertEquals(20, settings.saltLevel());
+        assertTrue(settings.isSaltLow(20));
+        assertFalse(settings.isSaltLow(21));
+        assertFalse(Settings.of(Map.of("saltLevel", "0")).isSaltLow(0), "0 switches it off");
         assertFalse(settings.notification());
     }
 

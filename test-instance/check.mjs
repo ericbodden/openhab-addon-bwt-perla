@@ -39,7 +39,7 @@ if (mode === "locked") {
         const parameters = (await description.json()).parameters;
         assert.equal(parameters.find((p) => p.name === "saltPrice").label, "Salz je kg");
         assert.equal(parameters.length, 8);
-        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltDays: 80 }) });
+        const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltLevel: 70 }) });
         assert.ok(saved.ok, `settings: ${saved.status} ${await saved.text()}`);
         await until("prices", 20, async () => { const w = await get("live"); return w.prices.water === 4.5 && w.saltLow; });
         const all = (f) => closed.reduce((s, d) => s + f(d), 0), share = all((d) => answer.days[d].water) / all((d) => truth[d][0]);
@@ -56,7 +56,7 @@ if (mode === "locked") {
         assert.ok(Object.values(answer.days).every((d) => d.estimated));
         assert.equal((await get("day")).water ?? null, null);
     }
-    await control(`set=${encodeURIComponent(JSON.stringify({ RegenerativRemainingDays: 5, HolidayModeStartTime: 1, ShowError: 1, ActiveErrorIDs: "12", BlendedWaterSinceSetup_l: 200000.5 }))}`);
+    await control(`set=${encodeURIComponent(JSON.stringify({ RegenerativLevel: 9, RegenerativRemainingDays: 5, HolidayModeStartTime: 1, ShowError: 1, ActiveErrorIDs: "12", BlendedWaterSinceSetup_l: 200000.5 }))}`);
     await until("changed values, with a decimal", 60, async () => { const w = await get("live"); return w.saltLow && w.holiday === 1 && w.errors === "12"; });
     await control("online=0");
     await until("offline", 60, async () => !(await get("live")).online);

@@ -106,7 +106,7 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Price of salt per kg | `saltPrice` | none |
 | Currency | `currency` | EUR |
 | Hint if water has been running for hours | `continuousHours` | 2 |
-| Hint if the salt lasts for days | `saltDays` | 14 |
+| Hint if the salt level is this low (%), 0 for never | `saltLevel` | 20 |
 | Send the hints as notifications | `notification` | off |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
 

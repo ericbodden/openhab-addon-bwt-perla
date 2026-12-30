@@ -83,11 +83,12 @@
   "alert.problem": "The device reports a problem",
   "alert.problem.text": "Code {codes}, see the display of the device.",
   "alert.saltLow": "Salt is running low",
-  "alert.saltLow.text": "It lasts for about {days} more days.",
+  "alert.saltLow.text": "{level} % left, enough for about {days} days.",
   "alert.holiday": "Holiday mode is active",
-  "alert.holiday.text": "Remember to switch it off when you are back.",
-  "alert.holidayFrom": "Holiday mode from {from}",
-  "alert.holidayFrom.text": "It is scheduled on the device.",
+  "alert.holiday.text": "It stays on until you switch it off on the device.",
+  "alert.holidayFrom": "Holiday mode starts on {from}",
+  "alert.holidayFrom.text": "It then stays on until you switch it off on the device.",
   "noHistory": "Without a history the page only knows what the device remembers itself. Link an item to the channel “Blended Water Since Setup” and store it, for example with rrd4j.",
-  "openDevice": "Open the device"
+  "openDevice": "Open the device",
+  "warnsFrom": "hint from {v} %"
 }

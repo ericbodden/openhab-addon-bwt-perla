@@ -52,7 +52,7 @@ test("holiday mode: off, active, planned", () => {
 
 test("hints only if there is a reason, faults first", () => {
     assert.deepEqual(alerts({ online: true, problem: 0, holiday: 0, errors: "" }), []);
-    const all = alerts({ online: true, problem: 2, errors: "12", saltLow: true, saltDays: 5, holiday: 1, running: { since: 0, litres: 40 } }, 3 * 3600000);
+    const all = alerts({ online: true, problem: 2, errors: "12", saltLow: true, saltLevel: 9, saltDays: 5, holiday: 1, running: { since: 0, litres: 40 } }, 3 * 3600000);
     assert.deepEqual(all.map((a) => a.key), ["running", "problem", "saltLow", "holiday"]);
     assert.equal(all[0].hours, 3);
 });

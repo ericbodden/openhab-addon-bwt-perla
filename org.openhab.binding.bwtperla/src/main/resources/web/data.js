@@ -73,7 +73,7 @@ export const alerts = (w, now = Date.now()) => {
     if (w.outOfService) list.push({ kind: "bad", key: "outOfService" });
     if (w.running) list.push({ kind: "bad", key: "running", hours: Math.max(1, Math.round((now - w.running.since) / 3600000)), litres: w.running.litres });
     if (w.problem > 0 && w.errors) list.push({ kind: "bad", key: "problem", codes: w.errors });
-    if (w.saltLow) list.push({ kind: "salt", key: "saltLow", days: Math.round(w.saltDays) });
+    if (w.saltLow) list.push({ kind: "salt", key: "saltLow", level: Math.round(w.saltLevel), days: Math.max(0, Math.round(w.saltDays)) });
     if (h) list.push(h.active ? { kind: "info", key: "holiday" } : { kind: "info", key: "holidayFrom", from: h.from });
     return list;
 };

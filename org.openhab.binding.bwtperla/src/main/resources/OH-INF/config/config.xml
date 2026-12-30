@@ -38,10 +38,10 @@
 			<description>Gives a hint if some water has been used in every ten minutes for this long. This is no protection against leaks.</description>
 			<default>2</default>
 		</parameter>
-		<parameter name="saltDays" type="integer" groupName="hints" min="0">
-			<label>Low Salt From Days</label>
-			<description>Gives a hint if the salt lasts for this many days or fewer, as estimated by the device.</description>
-			<default>14</default>
+		<parameter name="saltLevel" type="integer" groupName="hints" min="0" max="100" unit="%">
+			<label>Low Salt From Level</label>
+			<description>Gives a hint if the salt level in percent is this low or lower. Shown as a line in the salt container. 0 switches the hint off.</description>
+			<default>20</default>
 		</parameter>
 		<parameter name="notification" type="boolean" groupName="notification">
 			<label>Send Notifications</label>

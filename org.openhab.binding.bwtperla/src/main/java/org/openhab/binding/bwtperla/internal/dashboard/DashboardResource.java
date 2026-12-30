@@ -108,8 +108,8 @@ public class DashboardResource implements RESTResource {
                 result.put("softShare", Device.round(1 / device.blend(), 1000));
                 result.put("saltLevel", data.regenerativLevel);
                 result.put("saltDays", data.regenerativRemainingDays);
-                result.put("saltLow", data.regenerativRemainingDays >= 0
-                        && data.regenerativRemainingDays <= settings.saltDays());
+                result.put("saltLow", settings.isSaltLow(data.regenerativLevel));
+                result.put("saltThreshold", settings.saltLevel());
                 result.put("lastRegeneration", device.lastRegeneration());
                 result.put("holiday", data.holidayModeStartTime);
                 result.put("errors", data.activeErrorIDs == null ? "" : data.activeErrorIDs);

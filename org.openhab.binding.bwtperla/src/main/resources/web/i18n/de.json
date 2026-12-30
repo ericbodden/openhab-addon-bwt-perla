@@ -83,11 +83,12 @@
   "alert.problem": "Die Anlage meldet eine Störung",
   "alert.problem.text": "Code {codes}, siehe Anzeige am Gerät.",
   "alert.saltLow": "Das Salz geht zur Neige",
-  "alert.saltLow.text": "Es reicht noch etwa {days} Tage.",
+  "alert.saltLow.text": "Noch {level} %, das reicht etwa {days} Tage.",
   "alert.holiday": "Ferienmodus ist aktiv",
-  "alert.holiday.text": "Nach der Rückkehr am Gerät ausschalten.",
-  "alert.holidayFrom": "Ferienmodus ab {from}",
-  "alert.holidayFrom.text": "So ist es an der Anlage eingestellt.",
+  "alert.holiday.text": "Er bleibt an, bis du ihn am Gerät ausschaltest.",
+  "alert.holidayFrom": "Ferienmodus startet am {from}",
+  "alert.holidayFrom.text": "Danach bleibt er an, bis du ihn am Gerät ausschaltest.",
   "noHistory": "Ohne Verlauf kennt die Seite nur, was sich die Anlage selbst merkt. Verknüpfe ein Item mit dem Kanal „Blended Water Since Setup“ und speichere es, etwa mit rrd4j.",
-  "openDevice": "Anlage öffnen"
+  "openDevice": "Anlage öffnen",
+  "warnsFrom": "Hinweis ab {v} %"
 }
