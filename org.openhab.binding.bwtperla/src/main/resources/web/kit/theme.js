@@ -1,6 +1,9 @@
 // Before the first paint: the arrangement (see below) and light or dark by ?theme=light|dark, else the choice in the main UI, else that of the openHAB app,
 // else the system setting.
+// Then the colours from the settings of the add-on, remembered from the last visit. The script element tells their names (data-colors) and
+// the name to remember them by (data-name).
 (() => {
+    const { name = "dashboard", colors: names = "" } = document.currentScript?.dataset ?? {}, allowed = names.split(" ").filter(Boolean);
     const read = () => {
         const wanted = new URLSearchParams(location.search).get("theme");
         if (["light", "dark"].includes(wanted)) return wanted;
@@ -19,6 +22,24 @@
         const theme = read();
         if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
     };
+    const rules = (colors) => Object.entries(colors || {}).filter(([k, v]) => allowed.includes(k) && /^#[0-9a-f]{6}$/i.test(v))
+        .map(([k, v]) => `--${k}:${v};`).join("");
+    window.applyColors = (colors) => {
+        const light = rules(colors.light), dark = rules(colors.dark);
+        let style = document.getElementById("colors");
+        if (!style) {
+            style = document.createElement("style");
+            style.id = "colors";
+            document.head.append(style);
+        }
+        const css = `:root{${light}}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){${dark}}}:root[data-theme="dark"]{${dark}}`;
+        if (style.textContent !== css) style.textContent = css;
+        try { localStorage.setItem(`${name}:colors`, JSON.stringify(colors)); } catch { /* only not remembered */ }
+    };
+    try {
+        const known = JSON.parse(localStorage.getItem(`${name}:colors`));
+        if (known) window.applyColors(known);
+    } catch { /* none yet */ }
     apply();
     addEventListener("storage", apply);
     try {

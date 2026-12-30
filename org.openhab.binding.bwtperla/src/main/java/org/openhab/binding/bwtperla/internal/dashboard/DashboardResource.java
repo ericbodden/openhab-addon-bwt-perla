@@ -177,6 +177,7 @@ public class DashboardResource implements RESTResource {
             water.refresh(wanted);
             result.put("device", wanted);
             Settings s = water.settings();
+            result.put("colors", s.colors());
             result.put("prices", Map.of("water", s.waterPrice() + s.wastewaterPrice(), "salt", s.saltPrice(), "currency", s.currency()));
             fill.accept(connected, result);
         }

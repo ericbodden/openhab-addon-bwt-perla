@@ -56,6 +56,7 @@ const learn = (answer) => {
         if (date === was) date = today();
     }
     if (answer.prices) prices = answer.prices;
+    if (answer.colors) window.applyColors(answer.colors);
     if (answer.configured === false) { $("live").hidden = $("history").hidden = true; say(t("noDevice"), { href: "/settings/things/add", text: "addDevice" }); return false; }
     return true;
 };

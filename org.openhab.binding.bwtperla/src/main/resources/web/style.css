@@ -1,17 +1,17 @@
 /* Water Dashboard; colours checked for contrast and colour blindness. */
 :root {
   --ground: #f0f2f3; --card: #ffffff; --text: #1a2023; --muted: #626d73; --lines: #e2e7ea; --zero: #a7b1b7;
-  --soft: #2f6fd6; --mixed: #a88400; --salt: #8a4fc4; --accent: #2f6fd6; --good: #12805f; --bad: #c8400a;
+  --soft: #2f6fd6; --mixed: #a88400; --salt: #8a4fc4; --accent: var(--soft); --good: #12805f; --bad: #c8400a;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
-    --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: #4d86e8; --good: #12936f; --bad: #e2571a;
+    --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
   }
 }
 :root[data-theme="dark"] {
   --ground: #0e1115; --card: #171b22; --text: #eceff1; --muted: #98a2ab; --lines: #262c35; --zero: #56606b;
-  --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: #4d86e8; --good: #12936f; --bad: #e2571a;
+  --soft: #4d86e8; --mixed: #b89b00; --salt: #a06ad8; --accent: var(--soft); --good: #12936f; --bad: #e2571a;
 }
 
 #house { max-width: 520px; margin: 0 auto; padding: 4px 6px; }

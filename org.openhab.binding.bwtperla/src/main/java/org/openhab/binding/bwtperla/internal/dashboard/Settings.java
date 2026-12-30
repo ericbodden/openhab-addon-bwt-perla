@@ -2,6 +2,8 @@ package org.openhab.binding.bwtperla.internal.dashboard;
 
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -16,20 +18,35 @@ import org.eclipse.jdt.annotation.Nullable;
  * @param currency code like EUR
  * @param continuousHours after how many hours of running water to give a hint
  * @param saltLevel level in percent from which on salt counts as low, 0 for never
+ * @param colors by theme (light, dark) and part (soft, mixed, salt) as #rrggbb
  * @param recipients addresses at myopenHAB, empty for everybody
  */
 @NonNullByDefault
 record Settings(double waterPrice, double wastewaterPrice, double saltPrice, String currency, double continuousHours,
-        double saltLevel, boolean notification, List<String> recipients) {
+        double saltLevel, Map<String, Map<String, String>> colors, boolean notification, List<String> recipients) {
+    private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+
 
     static Settings of(Map<String, @Nullable Object> config) {
         String currency = text(config, "currency", "EUR").toUpperCase();
         return new Settings(number(config, "waterPrice", 0, 0), number(config, "wastewaterPrice", 0, 0),
                 number(config, "saltPrice", 0, 0), currency.matches("[A-Z]{3}") ? currency : "EUR",
                 number(config, "continuousHours", 2, 0.5), Math.min(100, number(config, "saltLevel", 20, 0)),
+                Map.of("light", colors(config, "color.light."), "dark", colors(config, "color.dark.")),
                 Boolean.parseBoolean(text(config, "notification", "false")),
                 Stream.of(text(config, "notificationRecipients", "").split("[,;\\s]+")).filter(r -> !r.isEmpty())
                         .distinct().toList());
+    }
+
+    private static Map<String, String> colors(Map<String, @Nullable Object> config, String prefix) {
+        Map<String, String> colors = new TreeMap<>();
+        for (String part : List.of("soft", "mixed", "salt")) {
+            String color = text(config, prefix + part, "");
+            if (COLOR.matcher(color).matches()) { // ends up in a style sheet
+                colors.put(part, color);
+            }
+        }
+        return colors;
     }
 
     boolean isSaltLow(double level) {

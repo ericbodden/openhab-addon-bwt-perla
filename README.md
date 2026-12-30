@@ -107,6 +107,7 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Currency | `currency` | EUR |
 | Hint if water has been running for hours | `continuousHours` | 2 |
 | Hint if the salt level is this low (%), 0 for never | `saltLevel` | 20 |
+| Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 | Send the hints as notifications | `notification` | off |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
 

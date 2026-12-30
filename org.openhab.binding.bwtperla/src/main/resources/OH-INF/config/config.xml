@@ -12,6 +12,10 @@
 			<label>Hints</label>
 			<description>When the dashboard gives a hint.</description>
 		</parameter-group>
+		<parameter-group name="color">
+			<label>Colors</label>
+			<description>Colors of the bars and flows, separately for the light and the dark theme.</description>
+		</parameter-group>
 		<parameter-group name="notification">
 			<label>Notifications</label>
 			<description>The hints about running water and salt on your phone. Needs the openHAB Cloud Connector and the openHAB app.</description>
@@ -42,6 +46,36 @@
 			<label>Low Salt From Level</label>
 			<description>Gives a hint if the salt level in percent is this low or lower. Shown as a line in the salt container. 0 switches the hint off.</description>
 			<default>20</default>
+		</parameter>
+		<parameter name="color.light.soft" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Softened (Light Theme)</label>
+			<default>#2f6fd6</default>
+		</parameter>
+		<parameter name="color.light.mixed" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Mixed In (Light Theme)</label>
+			<default>#a88400</default>
+		</parameter>
+		<parameter name="color.light.salt" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Salt (Light Theme)</label>
+			<default>#8a4fc4</default>
+		</parameter>
+		<parameter name="color.dark.soft" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Softened (Dark Theme)</label>
+			<default>#4d86e8</default>
+		</parameter>
+		<parameter name="color.dark.mixed" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Mixed In (Dark Theme)</label>
+			<default>#b89b00</default>
+		</parameter>
+		<parameter name="color.dark.salt" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
+			<context>color</context>
+			<label>Salt (Dark Theme)</label>
+			<default>#a06ad8</default>
 		</parameter>
 		<parameter name="notification" type="boolean" groupName="notification">
 			<label>Send Notifications</label>

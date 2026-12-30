@@ -26,6 +26,12 @@ class SettingsTest {
     }
 
     @Test
+    void onlyColorsReachTheStyleSheet() {
+        Settings settings = Settings.of(Map.of("color.light.soft", "#112233", "color.dark.salt", "red;}body{display:none"));
+        assertEquals(Map.of("light", Map.of("soft", "#112233"), "dark", Map.of()), settings.colors());
+    }
+
+    @Test
     void nonsenseIsIgnored() {
         Settings settings = Settings.of(Map.of("waterPrice", "2,15", "saltPrice", "-3", "currency", "<b>", "continuousHours",
                 new BigDecimal("0"), "notificationRecipients", " a@example.org; b@example.org,a@example.org"));
