@@ -1,4 +1,4 @@
-# BWT Perla Binding for OpenHAB
+# BWT Perla Binding with Dashboard for OpenHAB
 
 <img align="right" src="doc/tour.gif" alt="Tour of the Water Dashboard with sample data: water flowing through the house, months and years, salt and hints" width="286">
 
@@ -36,7 +36,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 
 ## Installation
 
-From the Community Marketplace: install **BWT Perla Binding for OpenHAB** in the Add-on Store.
+From the Community Marketplace: install **BWT Perla Binding with Dashboard for OpenHAB** in the Add-on Store.
 
 By hand: download the JAR from [Releases](../../releases) and copy it to the `addons` folder of openHAB.
 
@@ -57,7 +57,7 @@ By hand: download the JAR from [Releases](../../releases) and copy it to the `ad
 ### Example Thing (UI)
 
 1. Go to **Settings > Things > Add Thing**
-2. Select **BWT Perla Binding for OpenHAB**
+2. Select **BWT Perla Binding with Dashboard for OpenHAB**
 3. Select **BWT Perla Water Softener**
 4. Enter the hostname/IP and Login Code
 
