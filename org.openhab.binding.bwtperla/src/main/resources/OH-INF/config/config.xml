@@ -12,13 +12,13 @@
 			<label>Hints</label>
 			<description>When the dashboard gives a hint.</description>
 		</parameter-group>
-		<parameter-group name="color">
-			<label>Colors</label>
-			<description>Colors of the bars and flows, separately for the light and the dark theme.</description>
-		</parameter-group>
 		<parameter-group name="notification">
 			<label>Notifications</label>
 			<description>Hints on your phone. Needs the openHAB Cloud Connector and the openHAB app.</description>
+		</parameter-group>
+		<parameter-group name="color">
+			<label>Colors</label>
+			<description>Colors of the bars and flows, separately for the light and the dark theme.</description>
 		</parameter-group>
 		<parameter name="waterPrice" type="decimal" groupName="costs" min="0" step="0.01">
 			<label>Water per m³</label>
@@ -46,6 +46,20 @@
 			<label>Low Salt From Level</label>
 			<description>Gives a hint if the salt level in percent is this low or lower. Shown as a line in the salt container. 0 switches the hint off.</description>
 			<default>20</default>
+		</parameter>
+		<parameter name="notification" type="boolean" groupName="notification">
+			<label>Send Notifications</label>
+			<description>Sends the hints about running water and salt once each. Salt only between 9:00 and 20:00.</description>
+			<default>false</default>
+		</parameter>
+		<parameter name="presenceItem" type="text" groupName="notification">
+			<context>item</context>
+			<label>Presence Item</label>
+			<description>Optional. A switch, or a group of switches, that is OFF while nobody is at home. If water is used then, you get a notification, at most every three hours. The first five minutes after leaving do not count. A washing machine or dishwasher that is still running then causes a notification, too. This is no protection against leaks.</description>
+		</parameter>
+		<parameter name="notificationRecipients" type="text" groupName="notification">
+			<label>Recipients</label>
+			<description>Addresses used at myopenHAB, separated by commas. Empty: everybody.</description>
 		</parameter>
 		<parameter name="color.light.soft" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
 			<context>color</context>
@@ -76,20 +90,6 @@
 			<context>color</context>
 			<label>Salt (Dark Theme)</label>
 			<default>#ffe75e</default>
-		</parameter>
-		<parameter name="notification" type="boolean" groupName="notification">
-			<label>Send Notifications</label>
-			<description>Sends the hints about running water and salt once each. Salt only between 9:00 and 20:00.</description>
-			<default>false</default>
-		</parameter>
-		<parameter name="presenceItem" type="text" groupName="notification">
-			<context>item</context>
-			<label>Presence Item</label>
-			<description>Optional. A switch, or a group of switches, that is OFF while nobody is at home. If water is used then, you get a notification, at most every three hours. The first five minutes after leaving do not count. A washing machine or dishwasher that is still running then causes a notification, too. This is no protection against leaks.</description>
-		</parameter>
-		<parameter name="notificationRecipients" type="text" groupName="notification">
-			<label>Recipients</label>
-			<description>Addresses used at myopenHAB, separated by commas. Empty: everybody.</description>
 		</parameter>
 	</config-description>
 </config-description:config-descriptions>
