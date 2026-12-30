@@ -1,8 +1,24 @@
-# BWT Perla Binding for OpenHAB
+# BWT Perla for openHAB, with Water Dashboard
 
-An OpenHAB 5.x binding for **BWT Perla** and **Rondomat Duo** water softeners. It communicates with the device's local REST API to expose real-time status, water consumption statistics, and device diagnostics as OpenHAB channels.
+<img align="right" src="doc/live.png" alt="The Water Dashboard with sample data: a house with flowing water, water today, salt and last regeneration" width="250">
 
-It also brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, per day, month and year. See [Water Dashboard](#water-dashboard).
+Connects **BWT Perla** and **Rondomat Duo** water softeners to openHAB, using the local interface of the device. No cloud, read-only.
+
+Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, per week, month, year and in total. Install it, add your device, open the page.
+
+- **Live view** of the water through the house, softened and mixed in. No items needed.
+- **History** of water, salt, regenerations and salt level, from the items you store anyway, also from before the installation.
+- **Hints** about running water, low salt and problems of the device, on request as a notification on your phone, also if water is used while nobody is at home.
+- **Costs** of water, wastewater and salt, if you enter your prices.
+- English and German, light and dark, for phones, tablets and computers.
+
+| Water in a year | Salt in a year |
+|---|---|
+| ![Bars with softened and mixed-in water per month](doc/year.png) | ![Bars with the salt per month, below them the salt level](doc/salt.png) |
+
+_All pictures show sample data._
+
+> **Version 2.0 is an alpha version.** It has been running on one real device, a Perla with one column. If you have two columns, a Rondomat Duo or a Perla Hybrid, please [tell me](../../issues) how it works for you. The stable version is 1.0.1, without the dashboard.
 
 ## Supported Devices
 
@@ -13,30 +29,19 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 
 ## Prerequisites
 
-- **OpenHAB 5.3.0** or later. For 5.1 and 5.2 use version 1.0.x, which has the same channels but no dashboard
-- **Java 21** runtime
-- The BWT device must be on the **same local network** as OpenHAB
+- **openHAB 5.3** or a later 5.x version. For 5.1 and 5.2 use version 1.0.x, which has the same channels but no dashboard
+- The BWT device must be on the **same local network** as openHAB
 - The local API must be enabled on the device:
   *Einstellungen > Allgemeines > Verbindung*
 - You need the **Login Code** (sent via email upon product registration with BWT)
 
 ## Installation
 
-1. Download the latest JAR from [Releases](../../releases)
-2. Copy the JAR to your OpenHAB `addons/` folder:
-   ```
-   cp org.openhab.binding.bwtperla-2.0.0.jar /path/to/openhab/addons/
-   ```
-3. The binding will be loaded automatically (or restart OpenHAB)
+From the Community Marketplace: install **BWT Perla** in the Add-on Store. For the alpha version switch on _Show Unpublished Entries_ under _Settings → Community Marketplace_ first.
 
-## Building from Source
+By hand: download the JAR from [Releases](../../releases) and copy it to the `addons` folder of openHAB.
 
-```bash
-cd org.openhab.binding.bwtperla
-mvn clean package
-```
-
-The JAR is produced in `target/org.openhab.binding.bwtperla-2.0.0.jar`.
+**Updating from 1.0.x:** Remove the old version first, whether it came from the marketplace or from the `addons` folder. Two versions at the same time do not work. Things, items and their history stay as they are, and all channels are the same.
 
 ## Configuration
 
@@ -215,6 +220,16 @@ The `active-error-ids` channel contains a comma-separated list of active error I
 
 - [BWT API Documentation (PDF)](https://www.bwt.com/de/-/media/sharepointpdfs/productdocuments_plm_dt/0000022379.pdf)
 - [Loxberry Wiki — BWT API](https://wiki.loxberry.de/plugins/bwt_aqua/start)
+
+## Development
+
+```bash
+cd org.openhab.binding.bwtperla
+mvn verify                       # needs Java 21, the JAR ends up in target/
+node --test ../web-test/*.mjs    # tests of the page
+```
+
+`test-instance/ci.sh` runs the add-on in a real openHAB with a pretended device, as GitHub Actions does for every push. A tag like `v2.0.0-alpha1` creates a draft release.
 
 ## License
 

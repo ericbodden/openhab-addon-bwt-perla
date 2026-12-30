@@ -1,0 +1,43 @@
+name: Problem
+description: Something does not work or a value looks wrong
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: A screenshot helps. Please check that it shows nothing private.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the add-on
+      placeholder: 2.0.0-alpha1
+    validations:
+      required: true
+  - type: input
+    id: openhab
+    attributes:
+      label: Version of openHAB
+      placeholder: 5.3.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, number of columns and firmware
+      placeholder: Perla with one column, firmware 2.0212
+    validations:
+      required: true
+  - type: input
+    id: persistence
+    attributes:
+      label: Persistence service
+      description: Only for problems with the history
+      placeholder: rrd4j
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages in openhab.log
+      description: Please remove the login code, addresses and other private details.
+      render: text

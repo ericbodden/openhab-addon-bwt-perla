@@ -32,3 +32,6 @@ Thumbs.db
 # Tests
 test-instance/work/
 node_modules/
+
+# Claude Code
+.claude/

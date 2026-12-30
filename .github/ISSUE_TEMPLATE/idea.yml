@@ -1,0 +1,9 @@
+name: Idea
+description: Suggest an improvement
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see, and what for?
+    validations:
+      required: true
