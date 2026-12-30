@@ -36,7 +36,6 @@
   "dayAbout": "{day}, about {time}",
   "resinLeft": "{v} % of the resin left",
   "enoughFor": ", enough for about {v}",
-  "resinLater": "How much resin is left will be shown after the next regeneration.",
   "regenerating": "The resin is being regenerated.",
   "regenerationNow": "Regeneration",
   "running": "running",
