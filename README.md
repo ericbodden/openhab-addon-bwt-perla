@@ -1,4 +1,4 @@
-# BWT Perla for openHAB, with Water Dashboard
+# BWT Perla Binding for OpenHAB
 
 <img align="right" src="doc/tour.gif" alt="Tour of the Water Dashboard with sample data: water flowing through the house, months and years, salt and hints" width="286">
 
@@ -17,7 +17,7 @@ Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, 
 
 _All pictures show sample data._
 
-> **Version 2.0 is an alpha version.** It has been running on one real device, a Perla with one column. If you have two columns, a Rondomat Duo or a Perla Hybrid, please [tell me](../../issues) how it works for you. The stable version is 1.0.1, without the dashboard.
+> The dashboard has been running on one real device so far, a Perla with one column. If you have two columns, a Rondomat Duo or a Perla Hybrid, please [tell me](../../issues) how it works for you.
 
 ## Supported Devices
 
@@ -36,7 +36,7 @@ The device must have firmware version **2.02xx or higher** and the local API mus
 
 ## Installation
 
-From the Community Marketplace: install **BWT Perla** in the Add-on Store. For the alpha version switch on _Show Unpublished Entries_ under _Settings → Community Marketplace_ first.
+From the Community Marketplace: install **BWT Perla Binding for OpenHAB** in the Add-on Store.
 
 By hand: download the JAR from [Releases](../../releases) and copy it to the `addons` folder of openHAB.
 
@@ -57,7 +57,7 @@ By hand: download the JAR from [Releases](../../releases) and copy it to the `ad
 ### Example Thing (UI)
 
 1. Go to **Settings > Things > Add Thing**
-2. Select **BWT Perla Binding**
+2. Select **BWT Perla Binding for OpenHAB**
 3. Select **BWT Perla Water Softener**
 4. Enter the hostname/IP and Login Code
 
@@ -230,7 +230,7 @@ mvn verify                       # needs Java 21, the JAR ends up in target/
 node --test ../web-test/*.mjs    # tests of the page
 ```
 
-`test-instance/ci.sh` runs the add-on in a real openHAB with a pretended device, as GitHub Actions does for every push. A tag like `v2.0.0-alpha1` creates a draft release.
+`test-instance/ci.sh` runs the add-on in a real openHAB with a pretended device, as GitHub Actions does for every push. A tag like `v2.0.0` creates a draft release.
 
 ## License
 

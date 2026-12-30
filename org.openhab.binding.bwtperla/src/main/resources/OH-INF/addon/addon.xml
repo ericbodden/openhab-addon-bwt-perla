@@ -4,7 +4,7 @@
 	xsi:schemaLocation="https://openhab.org/schemas/addon/v1.0.0 https://openhab.org/schemas/addon-1.0.0.xsd">
 
 	<type>binding</type>
-	<name>BWT Perla Binding</name>
+	<name>BWT Perla Binding for OpenHAB</name>
 	<description>Binding and dashboard for BWT Perla and Rondomat Duo water softeners, using their local API.</description>
 	<connection>local</connection>
 </addon:addon>

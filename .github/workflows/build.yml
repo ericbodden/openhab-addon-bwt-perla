@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches-ignore: [ci-report]
+    branches: ["**"] # tags are tested by the release
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dashboard') && '["items", "bare", "login", "tour"]' || '["items", "bare", "login"]') }}
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["items", "bare", "login", "tour"]' || '["items", "bare", "login"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -80,28 +80,3 @@ jobs:
           path: test-instance/work/report
           if-no-files-found: ignore
           retention-days: 14
-
-  pictures:
-    name: Pictures for review
-    # Only while the dashboard is being developed: puts the pictures of the tests (invented data) on the branch ci-report
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dashboard' && needs.openhab.result != 'skipped'
-    needs: openhab
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: report-*
-          path: /tmp/report
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: bwtperla-jar
-          path: /tmp/jar
-      - run: |
-          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png /tmp/report/tour.* /tmp/jar/*.jar . && git add -f -- *.png tour.* *.jar
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${{ github.sha }}"
-          git push -qf origin ci-report
