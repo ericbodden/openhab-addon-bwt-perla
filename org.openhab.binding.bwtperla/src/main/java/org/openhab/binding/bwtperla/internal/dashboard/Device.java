@@ -56,6 +56,9 @@ class Device {
     private long regenerated;
     private long settledAt;
     private double peak;
+    /** when the capacity became 0, or 1 if it was 0 from the beginning */
+    private long emptySince;
+    private boolean seen;
     private @Nullable Today today;
 
     Device(Storage<String> storage, CounterHistory history, ZoneId zone) {
@@ -79,6 +82,22 @@ class Device {
             flow.update(now, water);
         }
         learnFullCapacity(data, now);
+        emptySince = data.capacityColumn1 > 0 ? 0 : emptySince > 0 ? emptySince : seen ? now : 1;
+        seen = true;
+    }
+
+    /**
+     * @return when the regeneration began that is running now, 1 if it is running but the beginning is not known, null if
+     *         there is none
+     */
+    synchronized @Nullable Long regeneratingSince(long now) {
+        CurrentDataDTO data = current;
+        if (data == null || !online || emptySince == 0 || !hasOneColumn(data)) {
+            return null;
+        }
+        // some devices may not tell a capacity at all, so there must have been one before
+        boolean believable = emptySince > 1 ? now - emptySince <= 2 * Resin.DURATION : resinLeft() != null;
+        return believable ? (Long) emptySince : null;
     }
 
     /** The device only tells what is left, so what it tells after a regeneration is taken as full */

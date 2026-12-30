@@ -120,6 +120,10 @@ public class DashboardResource implements RESTResource {
                     result.put("resinLitres", litres == null ? null : Device.round(litres, 1));
                     result.put("resinNight", Resin.NIGHT_LIMIT);
                 }
+                Long since = device.regeneratingSince(System.currentTimeMillis());
+                if (since != null) {
+                    result.put("regenerating", since == 1 ? Map.of() : Map.of("since", since, "until", since + Resin.DURATION));
+                }
                 Resin.Next next = device.nextRegeneration(today, System.currentTimeMillis());
                 result.put("nextRegeneration", next == null ? null : Map.of("time", next.time(), "daytime", next.daytime()));
                 result.put("customerService", WaterService.service("customerService", data, settings, water.zone()));

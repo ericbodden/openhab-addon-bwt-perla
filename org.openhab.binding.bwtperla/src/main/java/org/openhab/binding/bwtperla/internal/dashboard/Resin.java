@@ -11,19 +11,20 @@ import org.eclipse.jdt.annotation.Nullable;
 /**
  * Estimates when the resin of a device with one column is regenerated next. The device does not tell it. These rules
  * were observed at a BWT Perla for five months: at once if nothing is left, at night if less than 40 % is left, and
- * after 72 hours in any case.
+ * after 72 hours in any case. While it regenerates, for about an hour, the device tells that nothing is left.
  */
 @NonNullByDefault
 final class Resin {
     static final double NIGHT_LIMIT = 0.4;
     static final long LONGEST = 72 * 3_600_000L;
-    private static final LocalTime NIGHT = LocalTime.of(3, 0);
+    static final long DURATION = 63 * 60_000L;
+    private static final LocalTime NIGHT = LocalTime.of(2, 0);
     private static final int STEP = 15;
     /** water is mainly used from 6 to 23 o'clock */
     private static final int MORNING = 6, EVENING = 23;
 
     /**
-     * @param time when it is expected
+     * @param time when it is expected to begin
      * @param daytime whether the resin will be used up during the day, which is known less exactly than the other times
      */
     record Next(long time, boolean daytime) {
