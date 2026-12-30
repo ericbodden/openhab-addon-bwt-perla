@@ -55,7 +55,7 @@ public class MakeHistory {
             }
             double[] day = days.computeIfAbsent(local.toLocalDate(), d -> new double[5]);
             for (int i = 0; i < 5; i++) {
-                total[i] = i == 4 ? 100 - (days.size() % 50) * 1.6 : total[i] + rise[i];
+                total[i] = i == 4 ? 100 - ((t - begin + 43_200) / 86_400 % 50) * 1.6 /* changes at noon */ : total[i] + rise[i];
                 day[i] = i == 4 ? total[i] : day[i] + rise[i];
                 Sample sample = files[i].createSample(t);
                 sample.setValue(0, total[i] * factor[i]);
