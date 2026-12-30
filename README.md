@@ -219,7 +219,8 @@ The `active-error-ids` channel contains a comma-separated list of active error I
 
 ## References
 
-- [Description of the local API](docs/api-specification.md) in this repository, based on a PDF by BWT (document 0000022379) whose link no longer works
+- [Description of the local API](docs/api-specification.md) in this repository
+- [Manual of the API by BWT (PDF, German, 2023)](https://community.symcon.de/uploads/short-url/tIGVBAo8qSnWRMHljHcojnu3lQk.pdf), a copy in the Symcon community; it is no longer at its old address at BWT
 - [bwt_api](https://github.com/dkarv/bwt_api), a Python library for the same API
 - [Loxberry Wiki — BWT API](https://wiki.loxberry.de/plugins/bwt_aqua/start)
 

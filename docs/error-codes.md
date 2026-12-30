@@ -51,5 +51,5 @@ Returned as comma-separated list in `ActiveErrorIDs` field.
 | 88 | Warning | Dosing pump malfunction | Malfunction present |
 
 ## References
-- BWT API PDF, document 0000022379 (its link no longer works)
+- BWT API PDF (German, copy in the Symcon community): https://community.symcon.de/uploads/short-url/tIGVBAo8qSnWRMHljHcojnu3lQk.pdf
 - Loxberry Wiki: https://wiki.loxberry.de/plugins/bwt_aqua/start
