@@ -232,7 +232,7 @@ mvn verify                       # needs Java 21, the JAR ends up in target/
 node --test ../web-test/*.mjs    # tests of the page
 ```
 
-`test-instance/ci.sh` runs the add-on in a real openHAB with a pretended device, as GitHub Actions does for every push. A tag like `v2.0.0` creates a draft release.
+`test-instance/ci.sh` runs the add-on in a real openHAB with a pretended device, as GitHub Actions does for every push. A tag like `v2.0.0` creates a draft release with the section of that version in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

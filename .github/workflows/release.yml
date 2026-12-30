@@ -6,7 +6,14 @@ on:
 permissions:
   contents: write
 jobs:
+  notes: # first, as it takes only seconds to find out that they are missing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node .github/release-notes.mjs "${GITHUB_REF_NAME#v}"
   test:
+    needs: notes
     uses: ./.github/workflows/build.yml
   draft:
     needs: test
@@ -28,5 +35,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          node .github/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
           case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac # an alpha must not become the latest release
-          gh release create "$GITHUB_REF_NAME" org.openhab.binding.bwtperla/target/*.jar --draft $pre --title "BWT Perla Binding with Dashboard for OpenHAB ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" org.openhab.binding.bwtperla/target/*.jar --draft $pre --title "BWT Perla Binding with Dashboard for OpenHAB ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
