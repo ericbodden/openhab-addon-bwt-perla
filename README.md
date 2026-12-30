@@ -118,6 +118,7 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 | Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 | Send the hints as notifications | `notification` | off |
 | Item that is OFF while nobody is at home, for a notification if water is used then | `presenceItem` | none |
+| Days ahead for the notification about a maintenance by a technician | `technicianServiceLeadDays` | 20 |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
 
 Notifications need the _openHAB Cloud Connector_ and the openHAB app.

@@ -20,13 +20,15 @@ import org.eclipse.jdt.annotation.Nullable;
  * @param saltLevel level in percent from which on salt counts as low, 0 for never
  * @param customerMonths months between two maintenances by the operator, 0 to show none
  * @param technicianMonths the same for a service technician
+ * @param technicianLeadDays how many days earlier to tell that a technician is needed
  * @param colors by theme (light, dark) and part (soft, mixed, salt) as #rrggbb
  * @param presenceItem item that is OFF while nobody is at home, empty for none
  * @param recipients addresses at myopenHAB, empty for everybody
  */
 @NonNullByDefault
 record Settings(double waterPrice, double wastewaterPrice, double saltPrice, String currency, double continuousHours,
-        double saltLevel, int customerMonths, int technicianMonths, Map<String, Map<String, String>> colors, boolean notification, String presenceItem,
+        double saltLevel, int customerMonths, int technicianMonths, int technicianLeadDays,
+        Map<String, Map<String, String>> colors, boolean notification, String presenceItem,
         List<String> recipients) {
     private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
 
@@ -36,6 +38,7 @@ record Settings(double waterPrice, double wastewaterPrice, double saltPrice, Str
                 number(config, "saltPrice", 0, 0), currency.matches("[A-Z]{3}") ? currency : "EUR",
                 number(config, "continuousHours", 2, 0.5), Math.min(100, number(config, "saltLevel", 20, 0)),
                 months(config, "customerServiceMonths", 6), months(config, "technicianServiceMonths", 24),
+                (int) Math.min(365, number(config, "technicianServiceLeadDays", 20, 0)),
                 Map.of("light", colors(config, "color.light."), "dark", colors(config, "color.dark.")),
                 Boolean.parseBoolean(text(config, "notification", "false")), text(config, "presenceItem", ""),
                 Stream.of(text(config, "notificationRecipients", "").split("[,;\\s]+")).filter(r -> !r.isEmpty())

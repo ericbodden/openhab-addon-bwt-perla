@@ -25,6 +25,7 @@ class SettingsTest {
         assertFalse(settings.notification());
         assertEquals("", settings.presenceItem());
         assertEquals(6, settings.customerMonths());
+        assertEquals(20, settings.technicianLeadDays());
         assertEquals(0, Settings.of(Map.of("technicianServiceMonths", new BigDecimal("0"))).technicianMonths());
     }
 

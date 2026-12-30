@@ -41,7 +41,7 @@ if (mode === "locked") {
         const description = await fetch(`${base}/rest/config-descriptions/ui:waterdashboard`, { headers: { ...admin, "Accept-Language": "de" } });
         const parameters = (await description.json()).parameters;
         assert.equal(parameters.find((p) => p.name === "saltPrice").label, "Salz je kg");
-        assert.equal(parameters.length, 17);
+        assert.equal(parameters.length, 18);
         const saved = await fetch(`${base}/rest/services/org.openhab.waterdashboard/config`, { method: "PUT", headers: admin, body: JSON.stringify({ waterPrice: 2, wastewaterPrice: 2.5, saltPrice: 0.6, saltLevel: 70, presenceItem: "Present", "color.light.soft": "#00786b" }) });
         assert.ok(saved.ok, `settings: ${saved.status} ${await saved.text()}`);
         await until("prices", 20, async () => { const w = await get("live"); return w.prices.water === 4.5 && w.saltLow && w.colors.light.soft === "#00786b"; });

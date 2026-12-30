@@ -67,6 +67,11 @@
 			<label>Presence Item</label>
 			<description>Optional. A switch, or a group of switches, that is OFF while nobody is at home. If water is used then, you get a notification, at most every three hours. The first five minutes after leaving do not count. A washing machine or dishwasher that is still running then causes a notification, too. This is no protection against leaks.</description>
 		</parameter>
+		<parameter name="technicianServiceLeadDays" type="integer" groupName="notification" min="0" max="365">
+			<label>Days Ahead for a Technician</label>
+			<description>How many days before the maintenance by a technician is due you get the notification, to make an appointment in time.</description>
+			<default>20</default>
+		</parameter>
 		<parameter name="notificationRecipients" type="text" groupName="notification">
 			<label>Recipients</label>
 			<description>Addresses used at myopenHAB, separated by commas. Empty: everybody.</description>

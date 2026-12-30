@@ -89,10 +89,11 @@ class Device {
      * Whether to tell that a maintenance is due. Each date is told once, also after a restart.
      *
      * @param which customerService or technicianService
+     * @param leadDays how many days earlier to tell
      */
-    boolean isServiceToTell(String which, @Nullable Map<String, Long> service, long now) {
+    boolean isServiceToTell(String which, @Nullable Map<String, Long> service, int leadDays, long now) {
         Long next = service == null ? null : service.get("next");
-        if (next == null || next > now || String.valueOf(next).equals(storage.get(which + "Notified"))) {
+        if (next == null || next - leadDays * 86_400_000L > now || String.valueOf(next).equals(storage.get(which + "Notified"))) {
             return false;
         }
         storage.put(which + "Notified", String.valueOf(next));

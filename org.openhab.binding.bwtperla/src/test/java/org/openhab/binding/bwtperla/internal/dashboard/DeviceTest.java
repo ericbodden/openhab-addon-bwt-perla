@@ -248,7 +248,8 @@ class DeviceTest {
         assertEquals(List.of("customerService"), due(device, settings, "11:00"));
         assertEquals(List.of(), due(new Device(storage, history, ZONE), settings, "11:01"));
         assertEquals(List.of(), due(device, settings, "12:00"));
-        data.lastServiceTechnician = "2024-12-01 09:00:00";
+        data.lastServiceTechnician = "2025-01-18 12:30:00"; // due in 20 days
+        assertEquals(List.of(), due(device, settings, "12:29"));
         assertEquals(List.of(), due(device, settings, "20:00"), "it can wait until the morning");
         assertEquals(List.of(), due(device, Settings.of(Map.of("technicianServiceMonths", "0")), "13:00"));
         assertEquals(List.of("technicianService"), due(device, settings, "13:00"));

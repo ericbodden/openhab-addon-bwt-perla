@@ -259,7 +259,8 @@ public class WaterService implements DeviceListener {
                 due.add("salt");
             }
             for (String which : List.of("customerService", "technicianService")) {
-                if (daytime && device.isServiceToTell(which, service(which, data, settings, now.getZone()), millis)) {
+                int leadDays = "technicianService".equals(which) ? settings.technicianLeadDays() : 0; // it takes an appointment
+                if (daytime && device.isServiceToTell(which, service(which, data, settings, now.getZone()), leadDays, millis)) {
                     due.add(which);
                 }
             }
