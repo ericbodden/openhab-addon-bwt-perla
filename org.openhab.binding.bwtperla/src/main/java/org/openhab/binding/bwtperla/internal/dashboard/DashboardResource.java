@@ -114,8 +114,8 @@ public class DashboardResource implements RESTResource {
                 result.put("saltThreshold", settings.saltLevel());
                 result.put("lastRegeneration", device.lastRegeneration());
                 result.put("regenerationCount", data.regenerationCountSinceSetup);
-                result.put("customerService", Device.service(data.lastServiceCustomer, settings.customerMonths(), water.zone()));
-                result.put("technicianService", Device.service(data.lastServiceTechnician, settings.technicianMonths(), water.zone()));
+                result.put("customerService", WaterService.service("customerService", data, settings, water.zone()));
+                result.put("technicianService", WaterService.service("technicianService", data, settings, water.zone()));
                 result.put("holiday", data.holidayModeStartTime);
                 result.put("errors", data.activeErrorIDs == null ? "" : data.activeErrorIDs);
                 result.put("problem", data.showError);

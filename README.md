@@ -122,7 +122,9 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 
 Notifications need the _openHAB Cloud Connector_ and the openHAB app.
 
-With `notification` switched on and a `presenceItem`, a switch or a group of switches, you are told if water is used while the item is OFF: at least two litres, not counting the first five minutes after leaving, and at most one notification every three hours. A washing machine or dishwasher that is still running, or an irrigation behind the device, causes a notification as well.
+With `notification` switched on you are told about running water, low salt and due maintenance, once each.
+
+With a `presenceItem` in addition, a switch or a group of switches, you are told if water is used while the item is OFF: at least two litres, not counting the first five minutes after leaving, and at most one notification every three hours. A washing machine or dishwasher that is still running, or an irrigation behind the device, causes a notification as well.
 
 ### Good to know
 

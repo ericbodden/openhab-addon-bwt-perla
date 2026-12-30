@@ -1,9 +1,12 @@
 package org.openhab.binding.bwtperla.internal.dashboard;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -220,7 +223,7 @@ public class WaterService implements DeviceListener {
         return present == null ? null : (Boolean) (present == OnOffType.OFF);
     }
 
-    /** Which notifications are due now; those about running water and salt are only due once */
+    /** Which notifications are due now; those about running water, salt and maintenance are only due once */
     static List<String> due(Device device, Settings settings, ZonedDateTime now, @Nullable Boolean away) {
         synchronized (device) {
             CurrentDataDTO data = device.current;
@@ -231,9 +234,9 @@ public class WaterService implements DeviceListener {
             boolean tellRunning = running && !device.continuousNotified;
             device.continuousNotified = running;
             double level = data.regenerativLevel;
-            LocalTime time = now.toLocalTime(); // salt can wait until the morning
-            boolean tellSalt = !device.isSaltNotified() && settings.isSaltLow(level)
-                    && time.getHour() >= 9 && time.getHour() < 20;
+            LocalTime time = now.toLocalTime(); // salt and maintenance can wait until the morning
+            boolean daytime = time.getHour() >= 9 && time.getHour() < 20;
+            boolean tellSalt = !device.isSaltNotified() && settings.isSaltLow(level) && daytime;
             if (tellSalt) {
                 device.setSaltNotified(true);
             } else if (level > settings.saltLevel() + 5) {
@@ -255,8 +258,26 @@ public class WaterService implements DeviceListener {
             if (tellSalt) {
                 due.add("salt");
             }
+            for (String which : List.of("customerService", "technicianService")) {
+                if (daytime && device.isServiceToTell(which, service(which, data, settings, now.getZone()), millis)) {
+                    due.add(which);
+                }
+            }
             return due;
         }
+    }
+
+    /** Last and next maintenance, null if unknown or not wanted */
+    static @Nullable Map<String, Long> service(String which, CurrentDataDTO data, Settings settings, ZoneId zone) {
+        return "customerService".equals(which) ? Device.service(data.lastServiceCustomer, settings.customerMonths(), zone)
+                : Device.service(data.lastServiceTechnician, settings.technicianMonths(), zone);
+    }
+
+    private String dateOfService(String which, CurrentDataDTO data) {
+        Map<String, Long> service = service(which, data, settings, zone());
+        Long next = service == null ? null : service.get("next");
+        return next == null ? "" : Instant.ofEpochMilli(next).atZone(zone())
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale.getLocale()));
     }
 
     private void notify(Device device) {
@@ -268,6 +289,7 @@ public class WaterService implements DeviceListener {
             long hours = Math.max(1, Math.round((System.currentTimeMillis() - device.flow.since()) / 3_600_000.0));
             String message = switch (what) {
                 case "absence" -> text(what, String.valueOf(Math.round(device.absence.litres())));
+                case "customerService", "technicianService" -> text(what, dateOfService(what, data));
                 case "running" -> text(what, String.valueOf(hours), String.valueOf(Math.round(device.flow.litres())));
                 default -> text(what, String.valueOf(Math.round(data.regenerativLevel)),
                         String.valueOf(Math.round(data.regenerativRemainingDays)));

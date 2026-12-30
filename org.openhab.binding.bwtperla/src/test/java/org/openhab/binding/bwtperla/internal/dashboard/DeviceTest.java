@@ -236,6 +236,27 @@ class DeviceTest {
     }
 
     @Test
+    void aMaintenanceIsToldOnceWhenItIsDue() {
+        Settings settings = Settings.of(Map.of("notification", "true"));
+        Device device = new Device(storage, history, ZONE);
+        CurrentDataDTO data = data(1000, 800, 0, 0);
+        data.regenerativLevel = 80;
+        data.lastServiceCustomer = "2026-06-29 11:00:00";
+        data.lastServiceTechnician = "2025-04-17 09:13:39";
+        device.update(data, at("2026-12-29T08:00"));
+        assertEquals(List.of(), due(device, settings, "10:59"));
+        assertEquals(List.of("customerService"), due(device, settings, "11:00"));
+        assertEquals(List.of(), due(new Device(storage, history, ZONE), settings, "11:01"));
+        assertEquals(List.of(), due(device, settings, "12:00"));
+        data.lastServiceTechnician = "2024-12-01 09:00:00";
+        assertEquals(List.of(), due(device, settings, "20:00"), "it can wait until the morning");
+        assertEquals(List.of(), due(device, Settings.of(Map.of("technicianServiceMonths", "0")), "13:00"));
+        assertEquals(List.of("technicianService"), due(device, settings, "13:00"));
+        data.lastServiceCustomer = "2026-12-29 12:00:00";
+        assertEquals(List.of(), due(device, settings, "14:00"));
+    }
+
+    @Test
     void notificationsAreDueOnce() {
         Settings settings = Settings.of(Map.of("notification", "true"));
         Device device = new Device(storage, history, ZONE);

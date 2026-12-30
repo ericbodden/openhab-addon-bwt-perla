@@ -59,7 +59,7 @@
 		</parameter>
 		<parameter name="notification" type="boolean" groupName="notification">
 			<label>Send Notifications</label>
-			<description>Sends the hints about running water and salt once each. Salt only between 9:00 and 20:00.</description>
+			<description>Sends the hints about running water, low salt and due maintenance once each. Salt and maintenance only between 9:00 and 20:00.</description>
 			<default>false</default>
 		</parameter>
 		<parameter name="presenceItem" type="text" groupName="notification">

@@ -85,6 +85,20 @@ class Device {
         }
     }
 
+    /**
+     * Whether to tell that a maintenance is due. Each date is told once, also after a restart.
+     *
+     * @param which customerService or technicianService
+     */
+    boolean isServiceToTell(String which, @Nullable Map<String, Long> service, long now) {
+        Long next = service == null ? null : service.get("next");
+        if (next == null || next > now || String.valueOf(next).equals(storage.get(which + "Notified"))) {
+            return false;
+        }
+        storage.put(which + "Notified", String.valueOf(next));
+        return true;
+    }
+
     /** @return time of the last notification about water while nobody was at home, 0 if there was none */
     long absenceNotified() {
         String time = storage.get(ABSENCE_NOTIFIED);
