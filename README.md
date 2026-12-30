@@ -109,17 +109,17 @@ _Settings → Add-on Settings → Water Dashboard_, the link at the bottom of th
 
 | Setting | Name | Default |
 |---|---|---|
-| Price of water, wastewater per m³ | `waterPrice`, `wastewaterPrice` | none |
-| Price of salt per kg | `saltPrice` | none |
-| Currency | `currency` | EUR |
 | Hint if water has been running for hours | `continuousHours` | 2 |
 | Hint if the salt level is this low (%), 0 for never | `saltLevel` | 20 |
 | Months between two maintenances by you and by a technician, 0 to hide them | `customerServiceMonths`, `technicianServiceMonths` | 6, 24 |
-| Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 | Send the hints as notifications | `notification` | off |
 | Item that is OFF while nobody is at home, for a notification if water is used then | `presenceItem` | none |
 | Days ahead for the notification about a maintenance by a technician | `technicianServiceLeadDays` | 20 |
 | Recipients, empty for everybody | `notificationRecipients` | everybody |
+| Optional, to show costs: price of water, wastewater per m³ | `waterPrice`, `wastewaterPrice` | none |
+| Price of salt per kg | `saltPrice` | none |
+| Currency | `currency` | EUR |
+| Colors for the light and the dark theme | `color.light.*`, `color.dark.*` with `soft`, `mixed`, `salt` | |
 
 Notifications need the _openHAB Cloud Connector_ and the openHAB app.
 

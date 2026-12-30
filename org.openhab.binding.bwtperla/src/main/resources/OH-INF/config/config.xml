@@ -4,10 +4,6 @@
 	xsi:schemaLocation="https://openhab.org/schemas/config-description/v1.0.0 https://openhab.org/schemas/config-description-1.0.0.xsd">
 
 	<config-description uri="ui:waterdashboard">
-		<parameter-group name="costs">
-			<label>Costs</label>
-			<description>Shown in the dashboard once a price is entered. Only water that runs through the device is counted.</description>
-		</parameter-group>
 		<parameter-group name="hints">
 			<label>Hints</label>
 			<description>When the dashboard gives a hint.</description>
@@ -16,27 +12,14 @@
 			<label>Notifications</label>
 			<description>Hints on your phone. Needs the openHAB Cloud Connector and the openHAB app.</description>
 		</parameter-group>
+		<parameter-group name="costs">
+			<label>Costs (Optional)</label>
+			<description>Only needed to show costs in the dashboard, everything else works without prices. Only water that runs through the device is counted.</description>
+		</parameter-group>
 		<parameter-group name="color">
 			<label>Colors</label>
 			<description>Colors of the bars and flows, separately for the light and the dark theme.</description>
 		</parameter-group>
-		<parameter name="waterPrice" type="decimal" groupName="costs" min="0" step="0.01">
-			<label>Water per m³</label>
-			<description>Price of a cubic metre of drinking water.</description>
-		</parameter>
-		<parameter name="wastewaterPrice" type="decimal" groupName="costs" min="0" step="0.01">
-			<label>Wastewater per m³</label>
-			<description>Price of a cubic metre of wastewater.</description>
-		</parameter>
-		<parameter name="saltPrice" type="decimal" groupName="costs" min="0" step="0.01">
-			<label>Salt per kg</label>
-			<description>Price of a kilogram of salt.</description>
-		</parameter>
-		<parameter name="currency" type="text" groupName="costs">
-			<label>Currency</label>
-			<description>Code with three letters, such as EUR or CHF.</description>
-			<default>EUR</default>
-		</parameter>
 		<parameter name="continuousHours" type="decimal" groupName="hints" min="0.5" step="0.5">
 			<label>Running Water After Hours</label>
 			<description>Gives a hint if some water has been used in every ten minutes for this long. This is no protection against leaks.</description>
@@ -75,6 +58,23 @@
 		<parameter name="notificationRecipients" type="text" groupName="notification">
 			<label>Recipients</label>
 			<description>Addresses used at myopenHAB, separated by commas. Empty: everybody.</description>
+		</parameter>
+		<parameter name="waterPrice" type="decimal" groupName="costs" min="0" step="0.01">
+			<label>Water per m³</label>
+			<description>Price of a cubic metre of drinking water.</description>
+		</parameter>
+		<parameter name="wastewaterPrice" type="decimal" groupName="costs" min="0" step="0.01">
+			<label>Wastewater per m³</label>
+			<description>Price of a cubic metre of wastewater.</description>
+		</parameter>
+		<parameter name="saltPrice" type="decimal" groupName="costs" min="0" step="0.01">
+			<label>Salt per kg</label>
+			<description>Price of a kilogram of salt.</description>
+		</parameter>
+		<parameter name="currency" type="text" groupName="costs">
+			<label>Currency</label>
+			<description>Code with three letters, such as EUR or CHF.</description>
+			<default>EUR</default>
 		</parameter>
 		<parameter name="color.light.soft" type="text" groupName="color" pattern="#[0-9a-fA-F]{6}">
 			<context>color</context>
