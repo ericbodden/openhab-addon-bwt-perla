@@ -1,11 +1,11 @@
 #!/bin/bash
-# Tests against a real openHAB in Docker, as run by GitHub Actions. ci.sh items|bare|login
+# Tests against a real openHAB in Docker, as run by GitHub Actions. ci.sh items|bare|login|tour (tour records the video)
 # Needs the built JAR in target/, Docker, Java 21, Node.js and Playwright with Chromium. Logs and pictures end up in work/report.
 set -euo pipefail
 cd "$(dirname "$0")"
 MODE=${1:?}; NAME=bwt-$MODE; B=http://localhost:8080; WORK=$PWD/work/$NAME; REPORT=$PWD/work/report
 IMAGE=openhab/openhab:5.3.0; RRD=org.openhab.persistence.rrd4j-5.3.0.jar
-SCENARIO=$([ "$MODE" = items ] && echo items || echo bare)
+SCENARIO=$([ "$MODE" = bare ] || [ "$MODE" = login ] && echo bare || echo items)
 finish() {
     local code=$?
     cp "$WORK/userdata/logs/openhab.log" "$REPORT/$NAME.log" 2>/dev/null || true
@@ -61,6 +61,9 @@ login)
     node check.mjs locked $B
     wait_for 60 sh -c "docker exec $NAME /openhab/runtime/bin/client -p habopen 'openhab:users add admin admin administrator' | grep -qiE 'created|added|exist'"
     node login.mjs $B locked "$REPORT" ;;
+tour)
+    wait_for 60 sh -c "docker exec $NAME /openhab/runtime/bin/client -p habopen 'openhab:users add admin admin administrator' | grep -qiE 'created|added|exist'"
+    node video.mjs $B "$REPORT" ;;
 *) exit 2 ;;
 esac
 echo "$MODE: all passed"

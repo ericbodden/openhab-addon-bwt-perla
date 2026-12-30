@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [items, bare, login]
+        suite: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dashboard') && '["items", "bare", "login", "tour"]' || '["items", "bare", "login"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -64,6 +64,9 @@ jobs:
           path: org.openhab.binding.bwtperla/target
       - name: Install browser
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Install ffmpeg
+        if: matrix.suite == 'tour'
+        run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
       - name: Test
         run: |
           bash test-instance/ci.sh ${{ matrix.suite }} > test.log 2>&1 && ok=1 || ok=0
@@ -99,6 +102,6 @@ jobs:
           name: bwtperla-jar
           path: /tmp/jar
       - run: |
-          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png /tmp/jar/*.jar . && git add -f -- *.png *.jar
+          git checkout --orphan ci-report && git rm -rfq . && cp /tmp/report/*.png /tmp/report/tour.* /tmp/jar/*.jar . && git add -f -- *.png tour.* *.jar
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pictures of ${{ github.sha }}"
           git push -qf origin ci-report
