@@ -32,7 +32,6 @@
 #house .beads circle { fill: var(--soft); opacity: .35; }
 #house .store { fill: var(--card); stroke: var(--salt); stroke-width: 2.5; }
 #house .level { fill: var(--salt); }
-#house .tap { stroke: var(--muted); stroke-width: 5; }
 #house .basin { fill: var(--card); stroke: var(--muted); stroke-width: 2.5; }
 #house .stream { stroke: var(--soft); stroke-width: 4; stroke-dasharray: 5 5; opacity: 0; }
 #house .flowing .stream { opacity: 1; animation: pour .5s linear infinite; }

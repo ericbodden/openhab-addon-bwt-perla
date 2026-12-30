@@ -6,7 +6,7 @@ const LINES = {
     in: { d: "M0,262H112", color: "mixed", length: 112 },
     soft: { d: "M112,262H182", color: "soft", length: 70 },
     mixed: { d: "M112,262V192Q112,184 120,184H174Q182,184 182,192V262", color: "mixed", length: 220 },
-    out: { d: "M182,262H268Q276,262 276,254V126Q276,118 268,118H246", color: "soft", length: 250 }
+    out: { d: "M182,262H268Q276,262 276,254V126Q276,118 268,118H249Q243,118 243,124", color: "soft", length: 257 }
 };
 const beads = Array.from({ length: 22 }, (_, i) => `<circle cx="${136 + (i % 4) * 7.5 + (Math.floor(i / 4) % 2) * 2}" cy="${214 + Math.floor(i / 4) * 8.5}" r="2.6"/>`).join("");
 const house = () => `<svg viewBox="0 0 360 290" aria-hidden="true">
@@ -20,7 +20,7 @@ ${Object.entries(LINES).map(([n, l]) => `<path class="line inner" id="way-${n}" 
 <path class="brine" d="M202,234H164"/><rect class="resin" x="130" y="202" width="34" height="66" rx="9"/><g class="beads">${beads}</g>
 <g class="pulses">${Object.keys(LINES).map((n) => `<g data-p="${n}"></g>`).join("")}</g>
 <rect class="store" x="202" y="206" width="38" height="46" rx="5"/><rect class="level" x="205" width="32" rx="2.5"/><path class="mark"/>
-<path class="stream" d="M243,126V144"/><path class="tap" d="M262,118H249Q243,118 243,123"/>
+<path class="stream" d="M243,128V144"/>
 <path class="basin" d="M218,146H266Q264,166 250,166H234Q220,166 218,146Z"/>
 <text class="n" x="104" y="118" data-w="label"></text><text class="w big" x="104" y="145" data-w="flow"></text><text class="k" x="104" y="162">${t("litresPerHour")}</text>
 <text class="n" x="4" y="214">${t("supply")}</text><text class="w" x="4" y="240" data-w="in"></text>

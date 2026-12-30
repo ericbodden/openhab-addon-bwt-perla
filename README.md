@@ -2,7 +2,7 @@
 
 <img align="right" src="doc/tour.gif" alt="Tour of the Water Dashboard with sample data: water flowing through the house, months and years, salt and hints" width="286">
 
-Connects **BWT Perla** and **Rondomat Duo** water softeners to openHAB, using the local interface of the device. No cloud, read-only.
+Connects **BWT Perla** and **Rondomat Duo** water softeners to openHAB, using the local interface of the device. It only reads values and needs no cloud; only the optional notifications use the openHAB Cloud.
 
 Since version 2.0 it brings the **Water Dashboard**: what is flowing right now, and how much water and salt you used, per week, month, year and in total. Install it, add your device, open the page.
 
