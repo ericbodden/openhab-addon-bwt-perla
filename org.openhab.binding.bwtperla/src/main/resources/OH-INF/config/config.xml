@@ -85,7 +85,7 @@
 		<parameter name="presenceItem" type="text" groupName="notification">
 			<context>item</context>
 			<label>Presence Item</label>
-			<description>Optional. A switch, or a group of switches, that is OFF while nobody is at home. If water is used then, you get a notification, at most every three hours. The first five minutes after leaving do not count. This is no protection against leaks.</description>
+			<description>Optional. A switch, or a group of switches, that is OFF while nobody is at home. If water is used then, you get a notification, at most every three hours. The first five minutes after leaving do not count. A washing machine or dishwasher that is still running then causes a notification, too. This is no protection against leaks.</description>
 		</parameter>
 		<parameter name="notificationRecipients" type="text" groupName="notification">
 			<label>Recipients</label>
