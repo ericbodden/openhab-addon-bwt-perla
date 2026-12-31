@@ -6,6 +6,7 @@ The section of a version becomes the text of its release.
 
 - The dashboard shows when the next regeneration is expected and how much resin is left. This is an estimate for devices with one column, as the device does not tell it. The resin appears after the first regeneration
 - A running regeneration is shown, with the brine flowing from the salt to the resin
+- Fixed: the hint about running water also came if water was used several times in a row, for example by a washing machine. Now it only comes if there was no break of more than about ten minutes
 
 ## 2.0.0
 

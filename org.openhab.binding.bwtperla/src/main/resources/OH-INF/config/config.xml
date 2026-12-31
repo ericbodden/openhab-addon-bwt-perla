@@ -18,7 +18,7 @@
 		</parameter-group>
 		<parameter name="continuousHours" type="decimal" groupName="hints" min="0.5" step="0.5">
 			<label>Running Water After Hours</label>
-			<description>Gives a hint if some water has been used in every ten minutes for this long. This is no protection against leaks.</description>
+			<description>Gives a hint if water has been running for this long, without a break of more than about ten minutes. This is no protection against leaks.</description>
 			<default>2</default>
 		</parameter>
 		<parameter name="saltLevel" type="integer" groupName="hints" min="0" max="100" unit="%">

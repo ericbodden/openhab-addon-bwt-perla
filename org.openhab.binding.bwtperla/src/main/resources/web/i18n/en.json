@@ -75,7 +75,7 @@
   "alert.offline.text": "What it counts in the meantime is added later.",
   "alert.outOfService": "The device is out of service",
   "alert.outOfService.text": "The water may not be softened.",
-  "alert.running": "Water has been running for {hours} hours",
+  "alert.running": "Water has been running for {hours} h",
   "alert.running.text": "{litres} so far. Is a toilet running, or a tap left open?",
   "alert.problem": "The device reports a problem",
   "alert.problem.text": "Code {codes}, see the display of the device.",

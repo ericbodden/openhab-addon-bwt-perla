@@ -127,7 +127,7 @@ With a `presenceItem` in addition, a switch or a group of switches, you are told
 
 - The device only tells when the last maintenance was. The dashboard calculates the next one from the interval in the settings; choose the one that fits the display of your device. The reminder of the device itself appears as a hint.
 - Only water that runs through the device is counted. A garden tap in front of it is missing.
-- The hints about running water, also while nobody is at home, are no protection against leaks. The first one appears if some water was used in every ten minutes for the chosen time, so it notices about 6 litres an hour or more. It starts again when openHAB is restarted.
+- The hints about running water, also while nobody is at home, are no protection against leaks. The first one appears if water was running for the chosen time without a break of more than about ten minutes. The device only counts whole litres, so this notices about 6 litres an hour or more. It starts again when openHAB is restarted.
 - "≈" marks estimates: values from the device's own tables, and days for which values are missing around midnight. rrd4j keeps older values only as averages of 15 minutes, so water used around midnight may then count for the other day; the sum stays the same.
 - The page needs a login if openHAB does. It never shows the address or the login code of the device.
 - Parameters of the address: `view=live|history`, `period=week|month|year|total`, `date=YYYY-MM-DD`, `aspect=water|salt`, `theme=light|dark`, `lang=de|en`, `device=<UID of the thing>` if you have several, `demo=1` for sample data.
